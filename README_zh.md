@@ -22,8 +22,8 @@ ollama pull glm-ocr:bf16
 ```
 
 然后在插件设置中：
-- 模型 → **Ollama (Local)**
-- Ollama Model → `glm-ocr:bf16`
+- Provider → **Local (Ollama / LM Studio / llama.cpp)**
+- Model → 点击 🔄 后选择 `glm-ocr:bf16`
 
 ---
 
@@ -102,7 +102,9 @@ source ~/.bashrc  # 或 source ~/.zshrc
 **2️⃣ 选择 AI 模型**
 
 打开 Obsidian 设置 → PDF to Markdown：
-- 在统一的 **Model** 下拉菜单中直接选择你想要使用的模型（支持各种 GPT-4o、GPT-5.4、千问以及 Gemini 模型）。
+- 先选择 **Provider**（服务商），再选择 **Model**。
+- 点击模型下拉框旁的 🔄，插件会从服务商 API 拉取当前可用的模型列表：已下线的模型自动消失，新模型无需更新插件即可使用。刷新之前使用内置的少量默认模型。
+- 列表里没有想要的模型？在 **Custom model ID** 中直接填写模型 ID。
 
 **3️⃣ 转换 PDF**
 
@@ -114,7 +116,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 ```
 示例：
 输入:  my_notes.pdf
-输出:  my_notes_qwen.md         (使用千问)
+输出:  my_notes_qwen3.5-plus.md (使用千问)
        my_notes_gpt-5.4.md      (使用 GPT 5.4)
 ```
 
@@ -132,7 +134,9 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 | 选项 | 默认值 | 说明 |
 |---|---|---|
-| **Model** | 千问 VL Max | 在下拉菜单中选择要使用的 AI 模型 |
+| **Provider** | 阿里千问 | 选择 AI 服务商 |
+| **Model** | qwen3.5-plus | 从服务商 API 获取的模型列表（点 🔄 刷新） |
+| **Custom model ID** | （空） | 手动填写任意模型 ID，优先于下拉框 |
 | **API Key 状态** | 自动检测 | 显示环境变量配置状态（只读） |
 | **PDF 渲染 DPI** | 150 | 更高的 DPI 质量更好但速度更慢（100-400） |
 | **API 超时** | 60 秒 | API 请求的最大等待时间 |
@@ -143,7 +147,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - **覆盖：** 直接覆盖已存在的文件（⚠️ 会丢失之前的内容）
 - **跳过：** 如果文件已存在则不生成新文件
 - **时间戳：** 在文件名中添加时间戳
-- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen.md`）
+- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen3.5-plus.md`）
 
 ---
 
