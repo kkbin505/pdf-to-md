@@ -1,6 +1,35 @@
 import { Plugin, Notice, TFile, Menu, Platform } from 'obsidian';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, MODEL_OPTIONS } from './src/settings';
+import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, Provider, getActiveModel } from './src/settings';
+import { DEFAULT_MODELS } from './src/model-list';
+
+/** Old combined dropdown ids (≤ v0.2.x) → provider + API model, used only for migration. */
+const LEGACY_MODEL_IDS: Record<string, { provider: Provider; model: string }> = {
+  'openai-gpt-4o': { provider: 'openai', model: 'gpt-4o' },
+  'openai-gpt-4o-mini': { provider: 'openai', model: 'gpt-4o-mini' },
+  'openai-gpt-4.1': { provider: 'openai', model: 'gpt-4.1' },
+  'openai-gpt-4.1-mini': { provider: 'openai', model: 'gpt-4.1-mini' },
+  'openai-gpt-5.4-mini': { provider: 'openai', model: 'gpt-5.4-mini' },
+  'openai-gpt-5.4': { provider: 'openai', model: 'gpt-5.4' },
+  'gemini-3.5-flash': { provider: 'gemini', model: 'gemini-3.5-flash' },
+  'gemini-2.5-flash': { provider: 'gemini', model: 'gemini-2.5-flash' },
+  'gemini-2.5-flash-lite': { provider: 'gemini', model: 'gemini-2.5-flash-lite' },
+  'gemini-2.5-pro': { provider: 'gemini', model: 'gemini-2.5-pro' },
+  'qwen-vl-max': { provider: 'qwen', model: 'qwen-vl-max' },
+  'qwen-vl-plus': { provider: 'qwen', model: 'qwen-vl-plus' },
+  'qwen-vl-max-latest': { provider: 'qwen', model: 'qwen-vl-max-latest' },
+  'claude-opus-4-7': { provider: 'claude', model: 'claude-opus-4-7' },
+  'claude-sonnet-4-6': { provider: 'claude', model: 'claude-sonnet-4-6' },
+  'claude-haiku-4-5': { provider: 'claude', model: 'claude-haiku-4-5-20251001' },
+};
+
+/** Models the provider has removed (API returns 404) → replacement. */
+const RETIRED_MODELS: Record<string, string> = {
+  'qwen-vl-max': 'qwen3.5-plus',
+  'qwen-vl-plus': 'qwen3-vl-plus',
+  'qwen-vl-max-latest': 'qwen3.5-plus',
+  'gemini-2.5-flash-lite-preview-06-17': 'gemini-2.5-flash',
+};
 import { PDFConverter } from './src/converter';
 import { ModelProvider } from './src/providers/base';
 import { OpenAICompatibleProvider } from './src/providers/openai-compat';
@@ -249,19 +278,7 @@ export default class PDFToMDPlugin extends Plugin {
   }
 
   private getModelDisplayName(): string {
-    const settings = this.settings;
-    const selectedModel = MODEL_OPTIONS.find(m => m.id === settings.selectedModelId) || MODEL_OPTIONS[0];
-
-    if (selectedModel.provider === 'openai') {
-      return selectedModel.apiModel;
-    }
-    if (selectedModel.provider === 'qwen') {
-      return 'qwen';
-    }
-    if (selectedModel.provider === 'local') {
-      return settings.localModel.replace(':', '-');
-    }
-    return selectedModel.id;
+    return getActiveModel(this.settings).replace(/[:/\\]/g, '-');
   }
 
   private createProgressBar(percent: number): string {
@@ -273,8 +290,7 @@ export default class PDFToMDPlugin extends Plugin {
 
   private createProvider(apiKey: string): ModelProvider {
     const settings = this.settings;
-    const selectedModel = MODEL_OPTIONS.find(m => m.id === settings.selectedModelId) || MODEL_OPTIONS[0];
-    const modelName = selectedModel.apiModel;
+    const modelName = getActiveModel(settings);
 
     switch (settings.provider) {
       case 'openai':
@@ -311,7 +327,7 @@ export default class PDFToMDPlugin extends Plugin {
         return new OpenAICompatibleProvider(
           {
             apiKey: apiKey || '',
-            model: settings.localModel || 'glm-ocr:bf16',
+            model: modelName,
           },
           settings.localBaseUrl || 'http://localhost:11434/v1'
         );
@@ -332,23 +348,34 @@ export default class PDFToMDPlugin extends Plugin {
       if (data.ollamaModel) data.localModel = data.ollamaModel;
     }
 
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
-
-    // Migrate old settings if selectedModelId is missing
-    if (!this.settings.selectedModelId) {
-      if (this.settings.provider === 'openai') {
-        const matchingModel = MODEL_OPTIONS.find(
-          m => m.provider === 'openai' && m.apiModel === this.settings.openaiModel
-        );
-        this.settings.selectedModelId = matchingModel ? matchingModel.id : 'openai-gpt-4o';
-      } else if (this.settings.provider === 'qwen') {
-        const matchingModel = MODEL_OPTIONS.find(
-          m => m.provider === 'qwen' && m.apiModel === this.settings.qwenModel
-        );
-        this.settings.selectedModelId = matchingModel ? matchingModel.id : 'qwen-vl-max';
-      } else {
-        this.settings.selectedModelId = 'qwen-vl-max';
+    // Migrate: per-provider model map (replaces selectedModelId / openaiModel / qwenModel / localModel)
+    if (data && !data.models) {
+      const models: Record<Provider, string> = { ...DEFAULT_MODELS };
+      if (data.openaiModel) models.openai = data.openaiModel;
+      if (data.qwenModel) models.qwen = data.qwenModel;
+      if (data.localModel) models.local = data.localModel;
+      const legacy = LEGACY_MODEL_IDS[data.selectedModelId];
+      if (legacy) {
+        models[legacy.provider] = legacy.model;
+        data.provider = legacy.provider;
       }
+      data.models = models;
+      delete data.selectedModelId;
+      delete data.openaiModel;
+      delete data.qwenModel;
+      delete data.localModel;
+      delete data.customBaseUrl;
+      delete data.customModelName;
+    }
+
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+    // Fill in providers missing from saved data; don't share object references with DEFAULT_SETTINGS
+    this.settings.models = { ...DEFAULT_MODELS, ...(data?.models ?? {}) };
+    this.settings.cachedModels = { ...(data?.cachedModels ?? {}) };
+    this.settings.cachedAt = { ...(data?.cachedAt ?? {}) };
+    for (const p of Object.keys(this.settings.models) as Provider[]) {
+      const replacement = RETIRED_MODELS[this.settings.models[p]];
+      if (replacement) this.settings.models[p] = replacement;
     }
   }
 

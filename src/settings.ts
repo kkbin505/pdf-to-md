@@ -1,42 +1,27 @@
 import { App, PluginSettingTab, Setting, Notice, Platform } from 'obsidian';
 import PDFToMDPlugin from '../main';
+import {
+  Provider,
+  ModelInfo,
+  PROVIDERS,
+  FALLBACK_MODELS,
+  DEFAULT_MODELS,
+  fetchModels,
+} from './model-list';
 
-export interface ModelOption {
-  id: string;
-  name: string;
-  provider: 'openai' | 'qwen' | 'gemini' | 'claude' | 'local';
-  apiModel: string;
-}
-
-export const MODEL_OPTIONS: ModelOption[] = [
-  { id: 'openai-gpt-4o', name: 'OpenAI GPT-4o', provider: 'openai', apiModel: 'gpt-4o' },
-  { id: 'openai-gpt-4o-mini', name: 'OpenAI GPT-4o Mini', provider: 'openai', apiModel: 'gpt-4o-mini' },
-  { id: 'openai-gpt-4.1', name: 'OpenAI GPT-4.1', provider: 'openai', apiModel: 'gpt-4.1' },
-  { id: 'openai-gpt-4.1-mini', name: 'OpenAI GPT-4.1 Mini', provider: 'openai', apiModel: 'gpt-4.1-mini' },
-  { id: 'openai-gpt-5.4-mini', name: 'OpenAI GPT-5.4 Mini', provider: 'openai', apiModel: 'gpt-5.4-mini' },
-  { id: 'openai-gpt-5.4', name: 'OpenAI GPT-5.4', provider: 'openai', apiModel: 'gpt-5.4' },
-  { id: 'gemini-3.5-flash', name: 'Google Gemini 3.5 Flash', provider: 'gemini', apiModel: 'gemini-3.5-flash' },
-  { id: 'gemini-2.5-flash', name: 'Google Gemini 2.5 Flash', provider: 'gemini', apiModel: 'gemini-2.5-flash' },
-  { id: 'gemini-2.5-flash-lite', name: 'Google Gemini 2.5 Flash-Lite Preview 06-17', provider: 'gemini', apiModel: 'gemini-2.5-flash-lite-preview-06-17' },
-  { id: 'gemini-2.5-pro', name: 'Google Gemini 2.5 Pro', provider: 'gemini', apiModel: 'gemini-2.5-pro' },
-  { id: 'qwen-vl-max', name: 'Alibaba Qwen VL Max (千问)', provider: 'qwen', apiModel: 'qwen-vl-max' },
-  { id: 'qwen-vl-plus', name: 'Alibaba Qwen VL Plus (千问)', provider: 'qwen', apiModel: 'qwen-vl-plus' },
-  { id: 'qwen-vl-max-latest', name: 'Alibaba Qwen VL Max Latest (千问)', provider: 'qwen', apiModel: 'qwen-vl-max-latest' },
-  { id: 'claude-opus-4-7', name: 'Anthropic Claude Opus 4', provider: 'claude', apiModel: 'claude-opus-4-7' },
-  { id: 'claude-sonnet-4-6', name: 'Anthropic Claude Sonnet 4', provider: 'claude', apiModel: 'claude-sonnet-4-6' },
-  { id: 'claude-haiku-4-5', name: 'Anthropic Claude Haiku 4.5', provider: 'claude', apiModel: 'claude-haiku-4-5-20251001' },
-  { id: 'local-openai', name: 'Local (Ollama / LM Studio / llama.cpp)', provider: 'local', apiModel: 'local' },
-];
+export type { Provider, ModelInfo };
 
 export interface PDFToMDSettings {
-  provider: 'openai' | 'qwen' | 'gemini' | 'claude' | 'local';
-  selectedModelId: string;
-  openaiModel: string;
-  qwenModel: string;
-  customBaseUrl: string;
-  customModelName: string;
+  provider: Provider;
+  /** Selected model id per provider */
+  models: Record<Provider, string>;
+  /** Optional manual model id; overrides the dropdown when non-empty */
+  customModel: string;
+  /** Model lists fetched from each provider's API */
+  cachedModels: Partial<Record<Provider, ModelInfo[]>>;
+  /** Timestamp (ms) of the last successful fetch per provider */
+  cachedAt: Partial<Record<Provider, number>>;
   localBaseUrl: string;
-  localModel: string;
   dpi: number;
   timeout: number;
   conflictResolution: 'overwrite' | 'skip' | 'timestamp' | 'by-model';
@@ -44,24 +29,110 @@ export interface PDFToMDSettings {
 
 export const DEFAULT_SETTINGS: PDFToMDSettings = {
   provider: 'qwen',
-  selectedModelId: 'qwen-vl-max',
-  openaiModel: 'gpt-5.4-mini',
-  qwenModel: 'qwen-vl-max',
-  customBaseUrl: '',
-  customModelName: '',
+  models: { ...DEFAULT_MODELS },
+  customModel: '',
+  cachedModels: {},
+  cachedAt: {},
   localBaseUrl: 'http://localhost:11434/v1',
-  localModel: 'glm-ocr:bf16',
   dpi: 150,
   timeout: 60,
   conflictResolution: 'by-model',
 };
 
+/** The model id actually sent to the API. */
+export function getActiveModel(settings: PDFToMDSettings): string {
+  return (
+    settings.customModel.trim() ||
+    settings.models[settings.provider] ||
+    DEFAULT_MODELS[settings.provider]
+  );
+}
+
 export class PDFToMDSettingTab extends PluginSettingTab {
   plugin: PDFToMDPlugin;
+  private refreshing = false;
 
   constructor(app: App, plugin: PDFToMDPlugin) {
     super(app, plugin);
     this.plugin = plugin;
+  }
+
+  /** Fetch the model list for a provider and store it in the cache. */
+  private async refreshModels(provider: Provider, silent: boolean): Promise<void> {
+    if (this.refreshing) return;
+    const apiKey = this.plugin.apiKeys.get(provider) ?? '';
+    if (!apiKey && provider !== 'local') {
+      if (!silent) new Notice('⚠️ API key not configured — cannot fetch model list.', 5000);
+      return;
+    }
+
+    this.refreshing = true;
+    try {
+      const models = await fetchModels(provider, apiKey, this.plugin.settings.localBaseUrl);
+      if (models.length === 0) {
+        if (!silent) new Notice('No usable models returned by the API. Keeping the current list.', 5000);
+        return;
+      }
+      this.plugin.settings.cachedModels[provider] = models;
+      this.plugin.settings.cachedAt[provider] = Date.now();
+      await this.plugin.saveSettings();
+      if (!silent) new Notice(`✓ Loaded ${models.length} models`, 3000);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error(`Failed to fetch models for ${provider}:`, e);
+      if (!silent) new Notice(`❌ Failed to fetch model list: ${msg}`, 8000);
+    } finally {
+      this.refreshing = false;
+    }
+    // Re-render only if this provider is still the one shown
+    if (this.plugin.settings.provider === provider) this.display();
+  }
+
+  private addModelSettings(): void {
+    const { containerEl } = this;
+    const settings = this.plugin.settings;
+    const provider = settings.provider;
+    const cached = settings.cachedModels[provider];
+    const list: ModelInfo[] = cached && cached.length > 0 ? cached : FALLBACK_MODELS[provider];
+    const current = settings.models[provider] || DEFAULT_MODELS[provider];
+
+    const cachedAt = settings.cachedAt[provider];
+    const status = cached && cachedAt
+      ? `List updated ${new Date(cachedAt).toLocaleString()}.`
+      : 'Using built-in list.';
+
+    new Setting(containerEl)
+      .setName('Model')
+      .setDesc(`${status} Click 🔄 to fetch the latest models from the provider.`)
+      .addDropdown(dropdown => {
+        list.forEach(m => dropdown.addOption(m.id, m.name));
+        if (!list.some(m => m.id === current)) {
+          dropdown.addOption(current, `${current} (not in list)`);
+        }
+        dropdown.setValue(current).onChange(async value => {
+          settings.models[provider] = value;
+          await this.plugin.saveSettings();
+        });
+      })
+      .addExtraButton(button =>
+        button
+          .setIcon('refresh-cw')
+          .setTooltip('Refresh model list')
+          .onClick(() => this.refreshModels(provider, false))
+      );
+
+    new Setting(containerEl)
+      .setName('Custom model ID (optional)')
+      .setDesc('Overrides the dropdown above. Use this for a model that is not in the list.')
+      .addText(text =>
+        text
+          .setPlaceholder(current)
+          .setValue(settings.customModel)
+          .onChange(async value => {
+            settings.customModel = value.trim();
+            await this.plugin.saveSettings();
+          })
+      );
   }
 
   display(): void {
@@ -83,35 +154,30 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       `;
     }
 
-    // Model selection dropdown
+    // Provider selection
     new Setting(containerEl)
-      .setName('Model')
-      .setDesc('Select the AI model to use for recognition')
+      .setName('Provider')
+      .setDesc('AI service used for recognition')
       .addDropdown(dropdown => {
-        MODEL_OPTIONS.forEach(option => {
-          dropdown.addOption(option.id, option.name);
+        PROVIDERS.forEach(p => dropdown.addOption(p.id, p.name));
+        dropdown.setValue(this.plugin.settings.provider).onChange(async value => {
+          const provider = value as Provider;
+          this.plugin.settings.provider = provider;
+          this.plugin.settings.customModel = '';
+          await this.plugin.saveSettings();
+          this.display();
+          // First time on this provider: fetch its model list in the background
+          if (!this.plugin.settings.cachedModels[provider]?.length) {
+            this.refreshModels(provider, true);
+          }
         });
-        dropdown
-          .setValue(this.plugin.settings.selectedModelId || 'qwen-vl-max')
-          .onChange(async value => {
-            const selected = MODEL_OPTIONS.find(m => m.id === value) || MODEL_OPTIONS[0];
-            this.plugin.settings.selectedModelId = value;
-            this.plugin.settings.provider = selected.provider;
-            
-            // Set default models for backward compatibility and provider configs
-            if (selected.provider === 'openai') {
-              this.plugin.settings.openaiModel = selected.apiModel;
-            } else if (selected.provider === 'qwen') {
-              this.plugin.settings.qwenModel = selected.apiModel;
-            }
-            
-            await this.plugin.saveSettings();
-            this.display();
-          });
       });
 
-    // Provider-specific settings
+    // Provider-specific settings (API key / base URL)
     this.displayProviderSettings();
+
+    // Model selection
+    this.addModelSettings();
 
     // DPI setting
     new Setting(containerEl)
@@ -223,26 +289,13 @@ export class PDFToMDSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Base URL')
-      .setDesc('OpenAI-compatible endpoint (Ollama, LM Studio, llama.cpp, vLLM, etc.)')
+      .setDesc('OpenAI-compatible endpoint (Ollama, LM Studio, llama.cpp, vLLM, etc.). Pick a vision model below (e.g. gemma3, llava, qwen2.5vl).')
       .addText(text =>
         text
           .setPlaceholder('http://localhost:11434/v1')
           .setValue(this.plugin.settings.localBaseUrl)
           .onChange(async value => {
             this.plugin.settings.localBaseUrl = value.trim() || 'http://localhost:11434/v1';
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName('Model')
-      .setDesc('Vision model name (must support image input, e.g. gemma3:4b, llava, llama3.2-vision)')
-      .addText(text =>
-        text
-          .setPlaceholder('gemma3:4b')
-          .setValue(this.plugin.settings.localModel)
-          .onChange(async value => {
-            this.plugin.settings.localModel = value.trim() || 'gemma3:4b';
             await this.plugin.saveSettings();
           })
       );

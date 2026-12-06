@@ -22,8 +22,8 @@ ollama pull glm-ocr:bf16
 ```
 
 Then in plugin settings:
-- Model → **Ollama (Local)**
-- Ollama Model → `glm-ocr:bf16`
+- Provider → **Local (Ollama / LM Studio / llama.cpp)**
+- Model → click 🔄 and pick `glm-ocr:bf16`
 
 
 ---
@@ -127,7 +127,9 @@ source ~/.bashrc  # or source ~/.zshrc
 **2️⃣ Select AI Provider**
 
 Open Obsidian Settings → PDF to Markdown:
-- Select the AI model directly from the unified **Model** dropdown.
+- Choose a **Provider**, then pick a **Model**.
+- Click 🔄 next to the model dropdown to fetch the provider's current model list from its API, so retired models disappear and new ones show up without a plugin update. Until you refresh, a small built-in list is used.
+- Need a model the list doesn't show? Type it in **Custom model ID**.
 
 **3️⃣ Convert PDF/image**
 
@@ -179,7 +181,9 @@ Right-click any image inside an open note → **"Convert Image to Markdown"**. T
 
 | Option | Default | Description |
 |---|---|---|
-| **Model** | Qwen VL Max | Select the AI model from the unified list |
+| **Provider** | Alibaba Qwen | AI service to use |
+| **Model** | qwen3.5-plus | Model list fetched from the provider's API (🔄 to refresh) |
+| **Custom model ID** | (empty) | Overrides the dropdown with any model id |
 | **API Key Status** | Auto-detect | Shows environment variable status (read-only) |
 | **PDF Rendering DPI** | 150 | Higher DPI = better quality but slower (100-400) |
 | **API Timeout** | 60s | Maximum wait time for API response |
@@ -190,7 +194,7 @@ Right-click any image inside an open note → **"Convert Image to Markdown"**. T
 - **Overwrite:** Replace existing file (⚠️ loses previous content)
 - **Skip:** Don't generate if file exists
 - **Add Timestamp:** Append timestamp to filename
-- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen.md`)
+- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen3.5-plus.md`)
 
 ---
 

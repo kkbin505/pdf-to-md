@@ -81,7 +81,7 @@ var __privateMethod = (obj, member, method) => {
 __export(exports, {
   default: () => PDFToMDPlugin
 });
-var import_obsidian5 = __toModule(require("obsidian"));
+var import_obsidian6 = __toModule(require("obsidian"));
 
 // node_modules/pdfjs-dist/legacy/build/pdf.mjs
 var import_meta = {};
@@ -32056,50 +32056,202 @@ globalThis.pdfjsLib = {
 };
 
 // src/settings.ts
+var import_obsidian2 = __toModule(require("obsidian"));
+
+// src/model-list.ts
 var import_obsidian = __toModule(require("obsidian"));
-var MODEL_OPTIONS = [
-  { id: "openai-gpt-4o", name: "OpenAI GPT-4o", provider: "openai", apiModel: "gpt-4o" },
-  { id: "openai-gpt-4o-mini", name: "OpenAI GPT-4o Mini", provider: "openai", apiModel: "gpt-4o-mini" },
-  { id: "openai-gpt-4.1", name: "OpenAI GPT-4.1", provider: "openai", apiModel: "gpt-4.1" },
-  { id: "openai-gpt-4.1-mini", name: "OpenAI GPT-4.1 Mini", provider: "openai", apiModel: "gpt-4.1-mini" },
-  { id: "openai-gpt-5.4-mini", name: "OpenAI GPT-5.4 Mini", provider: "openai", apiModel: "gpt-5.4-mini" },
-  { id: "openai-gpt-5.4", name: "OpenAI GPT-5.4", provider: "openai", apiModel: "gpt-5.4" },
-  { id: "gemini-3.5-flash", name: "Google Gemini 3.5 Flash", provider: "gemini", apiModel: "gemini-3.5-flash" },
-  { id: "gemini-2.5-flash", name: "Google Gemini 2.5 Flash", provider: "gemini", apiModel: "gemini-2.5-flash" },
-  { id: "gemini-2.5-flash-lite", name: "Google Gemini 2.5 Flash-Lite Preview 06-17", provider: "gemini", apiModel: "gemini-2.5-flash-lite-preview-06-17" },
-  { id: "gemini-2.5-pro", name: "Google Gemini 2.5 Pro", provider: "gemini", apiModel: "gemini-2.5-pro" },
-  { id: "qwen-vl-max", name: "Alibaba Qwen VL Max (\u5343\u95EE)", provider: "qwen", apiModel: "qwen-vl-max" },
-  { id: "qwen-vl-plus", name: "Alibaba Qwen VL Plus (\u5343\u95EE)", provider: "qwen", apiModel: "qwen-vl-plus" },
-  { id: "qwen-vl-max-latest", name: "Alibaba Qwen VL Max Latest (\u5343\u95EE)", provider: "qwen", apiModel: "qwen-vl-max-latest" },
-  { id: "claude-opus-4-7", name: "Anthropic Claude Opus 4", provider: "claude", apiModel: "claude-opus-4-7" },
-  { id: "claude-sonnet-4-6", name: "Anthropic Claude Sonnet 4", provider: "claude", apiModel: "claude-sonnet-4-6" },
-  { id: "claude-haiku-4-5", name: "Anthropic Claude Haiku 4.5", provider: "claude", apiModel: "claude-haiku-4-5-20251001" },
-  { id: "local-openai", name: "Local (Ollama / LM Studio / llama.cpp)", provider: "local", apiModel: "local" }
+var PROVIDERS = [
+  { id: "openai", name: "OpenAI" },
+  { id: "gemini", name: "Google Gemini" },
+  { id: "claude", name: "Anthropic Claude" },
+  { id: "qwen", name: "Alibaba Qwen (\u5343\u95EE)" },
+  { id: "local", name: "Local (Ollama / LM Studio / llama.cpp)" }
 ];
+var FALLBACK_MODELS = {
+  openai: [
+    { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
+    { id: "gpt-5.4", name: "GPT-5.4" }
+  ],
+  gemini: [
+    { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash" },
+    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
+    { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" }
+  ],
+  claude: [
+    { id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5" },
+    { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" },
+    { id: "claude-opus-4-7", name: "Claude Opus 4.7" }
+  ],
+  qwen: [
+    { id: "qwen3.5-plus", name: "qwen3.5-plus" },
+    { id: "qwen3-vl-plus", name: "qwen3-vl-plus" },
+    { id: "qwen3.5-ocr", name: "qwen3.5-ocr" },
+    { id: "qwen-vl-ocr", name: "qwen-vl-ocr" }
+  ],
+  local: [{ id: "glm-ocr:bf16", name: "glm-ocr:bf16" }]
+};
+var DEFAULT_MODELS = {
+  openai: "gpt-5.4-mini",
+  gemini: "gemini-3.5-flash",
+  claude: "claude-haiku-4-5-20251001",
+  qwen: "qwen3.5-plus",
+  local: "glm-ocr:bf16"
+};
+var OPENAI_EXCLUDE = /embedding|tts|whisper|dall-e|audio|realtime|transcribe|search|moderation|image|codex|instruct/i;
+var OPENAI_INCLUDE = /^(gpt-4o|gpt-4\.1|gpt-5|o3|o4|chatgpt-4o)/i;
+var GEMINI_EXCLUDE = /embedding|aqa|imagen|tts|veo|learnlm|robotics/i;
+var QWEN_INCLUDE = /vl|omni|qvq|ocr|^qwen3\.[5-9]|^qwen[4-9]|^gui-/i;
+var QWEN_EXCLUDE = /realtime|audio|speech|tts|asr|-mt-|character|coder|embedding|rerank|image|livetranslate|^qwen3\.7-max/i;
+async function getJson(url, headers) {
+  let response;
+  try {
+    response = await (0, import_obsidian.requestUrl)({ url, method: "GET", headers, throw: false });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(`Network error: ${msg}`);
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(`Unauthorized (${response.status}): check your API key`);
+  }
+  if (response.status >= 400) {
+    throw new Error(`HTTP ${response.status}: ${response.text.substring(0, 200)}`);
+  }
+  try {
+    return response.json;
+  } catch {
+    throw new Error(`Invalid JSON response: ${response.text.substring(0, 200)}`);
+  }
+}
+function sortModels(models) {
+  const seen = new Set();
+  return models.filter((m) => seen.has(m.id) ? false : (seen.add(m.id), true)).sort((a, b) => b.id.localeCompare(a.id, void 0, { numeric: true }));
+}
+async function fetchModels(provider, apiKey, localBaseUrl) {
+  switch (provider) {
+    case "openai": {
+      const data = await getJson("https://api.openai.com/v1/models", {
+        Authorization: `Bearer ${apiKey}`
+      });
+      return sortModels((data?.data ?? []).map((m) => String(m.id)).filter((id) => OPENAI_INCLUDE.test(id) && !OPENAI_EXCLUDE.test(id)).map((id) => ({ id, name: id })));
+    }
+    case "gemini": {
+      const data = await getJson(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=${encodeURIComponent(apiKey)}`, {});
+      return sortModels((data?.models ?? []).filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent")).map((m) => ({
+        id: String(m.name).replace(/^models\//, ""),
+        name: m.displayName ? `${m.displayName} (${String(m.name).replace(/^models\//, "")})` : String(m.name)
+      })).filter((m) => m.id.startsWith("gemini-") && !GEMINI_EXCLUDE.test(m.id)));
+    }
+    case "claude": {
+      const data = await getJson("https://api.anthropic.com/v1/models?limit=1000", {
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01"
+      });
+      return (data?.data ?? []).map((m) => ({
+        id: String(m.id),
+        name: m.display_name ? `${m.display_name} (${m.id})` : String(m.id)
+      }));
+    }
+    case "qwen": {
+      const data = await getJson("https://dashscope.aliyuncs.com/compatible-mode/v1/models", {
+        Authorization: `Bearer ${apiKey}`
+      });
+      return sortModels((data?.data ?? []).map((m) => String(m.id)).filter((id) => QWEN_INCLUDE.test(id) && !QWEN_EXCLUDE.test(id)).map((id) => ({ id, name: id })));
+    }
+    case "local": {
+      const base = (localBaseUrl || "http://localhost:11434/v1").replace(/\/$/, "");
+      const headers = {};
+      if (apiKey)
+        headers["Authorization"] = `Bearer ${apiKey}`;
+      const data = await getJson(`${base}/models`, headers);
+      return sortModels((data?.data ?? []).map((m) => ({ id: String(m.id), name: String(m.id) })));
+    }
+  }
+}
+
+// src/settings.ts
 var DEFAULT_SETTINGS = {
   provider: "qwen",
-  selectedModelId: "qwen-vl-max",
-  openaiModel: "gpt-5.4-mini",
-  qwenModel: "qwen-vl-max",
-  customBaseUrl: "",
-  customModelName: "",
+  models: { ...DEFAULT_MODELS },
+  customModel: "",
+  cachedModels: {},
+  cachedAt: {},
   localBaseUrl: "http://localhost:11434/v1",
-  localModel: "glm-ocr:bf16",
   dpi: 150,
   timeout: 60,
   conflictResolution: "by-model"
 };
-var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
+function getActiveModel(settings) {
+  return settings.customModel.trim() || settings.models[settings.provider] || DEFAULT_MODELS[settings.provider];
+}
+var PDFToMDSettingTab = class extends import_obsidian2.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
+    this.refreshing = false;
     this.plugin = plugin;
+  }
+  async refreshModels(provider, silent) {
+    if (this.refreshing)
+      return;
+    const apiKey = this.plugin.apiKeys.get(provider) ?? "";
+    if (!apiKey && provider !== "local") {
+      if (!silent)
+        new import_obsidian2.Notice("\u26A0\uFE0F API key not configured \u2014 cannot fetch model list.", 5e3);
+      return;
+    }
+    this.refreshing = true;
+    try {
+      const models = await fetchModels(provider, apiKey, this.plugin.settings.localBaseUrl);
+      if (models.length === 0) {
+        if (!silent)
+          new import_obsidian2.Notice("No usable models returned by the API. Keeping the current list.", 5e3);
+        return;
+      }
+      this.plugin.settings.cachedModels[provider] = models;
+      this.plugin.settings.cachedAt[provider] = Date.now();
+      await this.plugin.saveSettings();
+      if (!silent)
+        new import_obsidian2.Notice(`\u2713 Loaded ${models.length} models`, 3e3);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error(`Failed to fetch models for ${provider}:`, e);
+      if (!silent)
+        new import_obsidian2.Notice(`\u274C Failed to fetch model list: ${msg}`, 8e3);
+    } finally {
+      this.refreshing = false;
+    }
+    if (this.plugin.settings.provider === provider)
+      this.display();
+  }
+  addModelSettings() {
+    const { containerEl } = this;
+    const settings = this.plugin.settings;
+    const provider = settings.provider;
+    const cached = settings.cachedModels[provider];
+    const list = cached && cached.length > 0 ? cached : FALLBACK_MODELS[provider];
+    const current = settings.models[provider] || DEFAULT_MODELS[provider];
+    const cachedAt = settings.cachedAt[provider];
+    const status = cached && cachedAt ? `List updated ${new Date(cachedAt).toLocaleString()}.` : "Using built-in list.";
+    new import_obsidian2.Setting(containerEl).setName("Model").setDesc(`${status} Click \u{1F504} to fetch the latest models from the provider.`).addDropdown((dropdown) => {
+      list.forEach((m) => dropdown.addOption(m.id, m.name));
+      if (!list.some((m) => m.id === current)) {
+        dropdown.addOption(current, `${current} (not in list)`);
+      }
+      dropdown.setValue(current).onChange(async (value) => {
+        settings.models[provider] = value;
+        await this.plugin.saveSettings();
+      });
+    }).addExtraButton((button) => button.setIcon("refresh-cw").setTooltip("Refresh model list").onClick(() => this.refreshModels(provider, false)));
+    new import_obsidian2.Setting(containerEl).setName("Custom model ID (optional)").setDesc("Overrides the dropdown above. Use this for a model that is not in the list.").addText((text) => text.setPlaceholder(current).setValue(settings.customModel).onChange(async (value) => {
+      settings.customModel = value.trim();
+      await this.plugin.saveSettings();
+    }));
   }
   display() {
     const { containerEl } = this;
     containerEl.empty();
     if (this.plugin.settings.provider !== "local") {
       const securityNotice = containerEl.createDiv("pdf-to-md-security-notice");
-      const noticeText = import_obsidian.Platform.isIosApp ? "<strong>\u{1F512} Security:</strong> API keys are stored securely in <strong>iOS Keychain</strong> and are not synced." : "<strong>\u{1F512} Security:</strong> API keys are read from environment variables only. <strong>No API keys are stored on disk.</strong>";
+      const noticeText = import_obsidian2.Platform.isIosApp ? "<strong>\u{1F512} Security:</strong> API keys are stored securely in <strong>iOS Keychain</strong> and are not synced." : "<strong>\u{1F512} Security:</strong> API keys are read from environment variables only. <strong>No API keys are stored on disk.</strong>";
       securityNotice.innerHTML = `
         <div style="margin-bottom: 20px; padding: 12px; background: #f0f7ff; border-left: 4px solid #2196f3; border-radius: 4px;">
           ${noticeText}
@@ -32108,25 +32260,22 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
         </div>
       `;
     }
-    new import_obsidian.Setting(containerEl).setName("Model").setDesc("Select the AI model to use for recognition").addDropdown((dropdown) => {
-      MODEL_OPTIONS.forEach((option) => {
-        dropdown.addOption(option.id, option.name);
-      });
-      dropdown.setValue(this.plugin.settings.selectedModelId || "qwen-vl-max").onChange(async (value) => {
-        const selected = MODEL_OPTIONS.find((m) => m.id === value) || MODEL_OPTIONS[0];
-        this.plugin.settings.selectedModelId = value;
-        this.plugin.settings.provider = selected.provider;
-        if (selected.provider === "openai") {
-          this.plugin.settings.openaiModel = selected.apiModel;
-        } else if (selected.provider === "qwen") {
-          this.plugin.settings.qwenModel = selected.apiModel;
-        }
+    new import_obsidian2.Setting(containerEl).setName("Provider").setDesc("AI service used for recognition").addDropdown((dropdown) => {
+      PROVIDERS.forEach((p) => dropdown.addOption(p.id, p.name));
+      dropdown.setValue(this.plugin.settings.provider).onChange(async (value) => {
+        const provider = value;
+        this.plugin.settings.provider = provider;
+        this.plugin.settings.customModel = "";
         await this.plugin.saveSettings();
         this.display();
+        if (!this.plugin.settings.cachedModels[provider]?.length) {
+          this.refreshModels(provider, true);
+        }
       });
     });
     this.displayProviderSettings();
-    new import_obsidian.Setting(containerEl).setName("PDF Rendering DPI").setDesc("Higher DPI = better quality but slower").addSlider((slider) => {
+    this.addModelSettings();
+    new import_obsidian2.Setting(containerEl).setName("PDF Rendering DPI").setDesc("Higher DPI = better quality but slower").addSlider((slider) => {
       const label = document.createElement("span");
       label.textContent = `${this.plugin.settings.dpi}`;
       label.style.cssText = "min-width:36px;text-align:right;font-variant-numeric:tabular-nums";
@@ -32141,14 +32290,14 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
       await this.plugin.saveSettings();
       this.display();
     }));
-    new import_obsidian.Setting(containerEl).setName("API Timeout (seconds)").setDesc("Maximum time to wait for API response").addText((text) => text.setPlaceholder("60").setValue(String(this.plugin.settings.timeout)).onChange(async (value) => {
+    new import_obsidian2.Setting(containerEl).setName("API Timeout (seconds)").setDesc("Maximum time to wait for API response").addText((text) => text.setPlaceholder("60").setValue(String(this.plugin.settings.timeout)).onChange(async (value) => {
       const num = parseInt(value);
       if (!isNaN(num) && num > 0) {
         this.plugin.settings.timeout = num;
         await this.plugin.saveSettings();
       }
     }));
-    new import_obsidian.Setting(containerEl).setName("File Conflict Resolution").setDesc("What to do if output file already exists").addDropdown((dropdown) => dropdown.addOption("overwrite", "Overwrite existing file").addOption("skip", "Skip (do not generate)").addOption("timestamp", "Add timestamp (e.g., file_20250515_110430.md)").addOption("by-model", "Add model name (e.g., file_qwen.md) - Recommended").setValue(this.plugin.settings.conflictResolution).onChange(async (value) => {
+    new import_obsidian2.Setting(containerEl).setName("File Conflict Resolution").setDesc("What to do if output file already exists").addDropdown((dropdown) => dropdown.addOption("overwrite", "Overwrite existing file").addOption("skip", "Skip (do not generate)").addOption("timestamp", "Add timestamp (e.g., file_20250515_110430.md)").addOption("by-model", "Add model name (e.g., file_qwen.md) - Recommended").setValue(this.plugin.settings.conflictResolution).onChange(async (value) => {
       this.plugin.settings.conflictResolution = value;
       await this.plugin.saveSettings();
     }));
@@ -32175,19 +32324,15 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
   }
   addLocalSettings() {
     const { containerEl } = this;
-    new import_obsidian.Setting(containerEl).setName("Base URL").setDesc("OpenAI-compatible endpoint (Ollama, LM Studio, llama.cpp, vLLM, etc.)").addText((text) => text.setPlaceholder("http://localhost:11434/v1").setValue(this.plugin.settings.localBaseUrl).onChange(async (value) => {
+    new import_obsidian2.Setting(containerEl).setName("Base URL").setDesc("OpenAI-compatible endpoint (Ollama, LM Studio, llama.cpp, vLLM, etc.). Pick a vision model below (e.g. gemma3, llava, qwen2.5vl).").addText((text) => text.setPlaceholder("http://localhost:11434/v1").setValue(this.plugin.settings.localBaseUrl).onChange(async (value) => {
       this.plugin.settings.localBaseUrl = value.trim() || "http://localhost:11434/v1";
       await this.plugin.saveSettings();
     }));
-    new import_obsidian.Setting(containerEl).setName("Model").setDesc("Vision model name (must support image input, e.g. gemma3:4b, llava, llama3.2-vision)").addText((text) => text.setPlaceholder("gemma3:4b").setValue(this.plugin.settings.localModel).onChange(async (value) => {
-      this.plugin.settings.localModel = value.trim() || "gemma3:4b";
-      await this.plugin.saveSettings();
-    }));
-    if (import_obsidian.Platform.isIosApp) {
+    if (import_obsidian2.Platform.isIosApp) {
       const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const isConfigured = !!this.plugin.apiKeys.get("local");
-        new import_obsidian.Setting(containerEl).setName("API Key").setDesc("Optional \u2014 stored securely in iOS Keychain (not synced). Leave empty for local endpoints.").addText((text) => {
+        new import_obsidian2.Setting(containerEl).setName("API Key").setDesc("Optional \u2014 stored securely in iOS Keychain (not synced). Leave empty for local endpoints.").addText((text) => {
           text.inputEl.type = "password";
           text.setPlaceholder(isConfigured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter API key (optional)...").onChange(async (value) => {
             const val = value.trim();
@@ -32200,23 +32345,23 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
               }
             } catch (e) {
               console.error("Failed to save local API key to Keychain:", e);
-              new import_obsidian.Notice("Failed to save API key to Keychain", 5e3);
+              new import_obsidian2.Notice("Failed to save API key to Keychain", 5e3);
             }
           });
         });
       }
-    } else if (!import_obsidian.Platform.isAndroidApp) {
+    } else if (!import_obsidian2.Platform.isAndroidApp) {
       const envValue = this.getEnvValue("LOCAL_LLM_API_KEY");
-      new import_obsidian.Setting(containerEl).setName("API Key (Optional)").setDesc("Set environment variable `LOCAL_LLM_API_KEY` if your endpoint requires authentication. Not needed for local servers.").addText((text) => text.setValue(envValue ? "\u2713 Configured" : "\u2717 Not set (optional)").setDisabled(true));
+      new import_obsidian2.Setting(containerEl).setName("API Key (Optional)").setDesc("Set environment variable `LOCAL_LLM_API_KEY` if your endpoint requires authentication. Not needed for local servers.").addText((text) => text.setValue(envValue ? "\u2713 Configured" : "\u2717 Not set (optional)").setDisabled(true));
     }
   }
   addProviderSetting(provider, keyLabel, keyDesc, envVarName) {
     const { containerEl } = this;
-    if (import_obsidian.Platform.isIosApp) {
+    if (import_obsidian2.Platform.isIosApp) {
       const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const isConfigured = !!this.plugin.apiKeys.get(provider);
-        new import_obsidian.Setting(containerEl).setName(keyLabel).setDesc(`${keyDesc}
+        new import_obsidian2.Setting(containerEl).setName(keyLabel).setDesc(`${keyDesc}
 **Stored securely in iOS Keychain (not synced).**`).addText((text) => {
           text.inputEl.type = "password";
           text.setPlaceholder(isConfigured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter API key...").onChange(async (value) => {
@@ -32228,7 +32373,7 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
               await secretStorage.setSecret(`pdf-to-md-${provider}-key`, val);
             } catch (e) {
               console.error(`Failed to save secret for ${provider}:`, e);
-              new import_obsidian.Notice(`Failed to save API key to Keychain`, 5e3);
+              new import_obsidian2.Notice(`Failed to save API key to Keychain`, 5e3);
             }
           });
         });
@@ -32236,12 +32381,12 @@ var PDFToMDSettingTab = class extends import_obsidian.PluginSettingTab {
       }
     }
     const envValue = this.getEnvValue(envVarName);
-    new import_obsidian.Setting(containerEl).setName(keyLabel).setDesc(`${keyDesc}
+    new import_obsidian2.Setting(containerEl).setName(keyLabel).setDesc(`${keyDesc}
 **Environment Variable:** \`${envVarName}\``).addText((text) => text.setPlaceholder("Loading from environment variable...").setValue(envValue ? "\u2713 Configured" : "\u2717 Not configured").setDisabled(true)).addButton((button) => button.setButtonText(envValue ? "\u2713 Found" : "\u26A0\uFE0F Missing").setClass(envValue ? "mod-cta" : "mod-warning").onClick(async () => {
       if (envValue) {
-        new import_obsidian.Notice(`\u2713 ${envVarName} is configured`, 3e3);
+        new import_obsidian2.Notice(`\u2713 ${envVarName} is configured`, 3e3);
       } else {
-        new import_obsidian.Notice(`\u26A0\uFE0F ${envVarName} not found.
+        new import_obsidian2.Notice(`\u26A0\uFE0F ${envVarName} not found.
 
 Please set the environment variable and restart Obsidian.`, 5e3);
       }
@@ -32259,11 +32404,11 @@ Please set the environment variable and restart Obsidian.`, 5e3);
 };
 
 // src/utils/image-compress.ts
-var import_obsidian2 = __toModule(require("obsidian"));
+var import_obsidian3 = __toModule(require("obsidian"));
 function getPlatformCompressionConfig() {
-  if (import_obsidian2.Platform.isIosApp) {
+  if (import_obsidian3.Platform.isIosApp) {
     return { maxDimension: 1600, quality: 0.8 };
-  } else if (import_obsidian2.Platform.isAndroidApp) {
+  } else if (import_obsidian3.Platform.isAndroidApp) {
     return { maxDimension: 2048, quality: 0.85 };
   } else {
     return { maxDimension: 2048, quality: 0.9 };
@@ -32445,7 +32590,7 @@ var PDFConverter = class {
 };
 
 // src/providers/openai-compat.ts
-var import_obsidian3 = __toModule(require("obsidian"));
+var import_obsidian4 = __toModule(require("obsidian"));
 var OpenAICompatibleProvider = class {
   constructor(config, baseUrl) {
     this.apiKey = config.apiKey;
@@ -32481,7 +32626,7 @@ var OpenAICompatibleProvider = class {
     if (this.apiKey) {
       headers["Authorization"] = `Bearer ${this.apiKey}`;
     }
-    const response = await (0, import_obsidian3.requestUrl)({
+    const response = await (0, import_obsidian4.requestUrl)({
       url: `${this.baseUrl}/chat/completions`,
       method: "POST",
       headers,
@@ -32519,7 +32664,7 @@ var OpenAICompatibleProvider = class {
 };
 
 // src/providers/anthropic.ts
-var import_obsidian4 = __toModule(require("obsidian"));
+var import_obsidian5 = __toModule(require("obsidian"));
 var AnthropicProvider = class {
   constructor(config) {
     this.apiKey = config.apiKey;
@@ -32560,7 +32705,7 @@ var AnthropicProvider = class {
         }
       ]
     };
-    const response = await (0, import_obsidian4.requestUrl)({
+    const response = await (0, import_obsidian5.requestUrl)({
       url: "https://api.anthropic.com/v1/messages",
       method: "POST",
       headers: {
@@ -32588,7 +32733,31 @@ var AnthropicProvider = class {
 };
 
 // main.ts
-var PDFToMDPlugin = class extends import_obsidian5.Plugin {
+var LEGACY_MODEL_IDS = {
+  "openai-gpt-4o": { provider: "openai", model: "gpt-4o" },
+  "openai-gpt-4o-mini": { provider: "openai", model: "gpt-4o-mini" },
+  "openai-gpt-4.1": { provider: "openai", model: "gpt-4.1" },
+  "openai-gpt-4.1-mini": { provider: "openai", model: "gpt-4.1-mini" },
+  "openai-gpt-5.4-mini": { provider: "openai", model: "gpt-5.4-mini" },
+  "openai-gpt-5.4": { provider: "openai", model: "gpt-5.4" },
+  "gemini-3.5-flash": { provider: "gemini", model: "gemini-3.5-flash" },
+  "gemini-2.5-flash": { provider: "gemini", model: "gemini-2.5-flash" },
+  "gemini-2.5-flash-lite": { provider: "gemini", model: "gemini-2.5-flash-lite" },
+  "gemini-2.5-pro": { provider: "gemini", model: "gemini-2.5-pro" },
+  "qwen-vl-max": { provider: "qwen", model: "qwen-vl-max" },
+  "qwen-vl-plus": { provider: "qwen", model: "qwen-vl-plus" },
+  "qwen-vl-max-latest": { provider: "qwen", model: "qwen-vl-max-latest" },
+  "claude-opus-4-7": { provider: "claude", model: "claude-opus-4-7" },
+  "claude-sonnet-4-6": { provider: "claude", model: "claude-sonnet-4-6" },
+  "claude-haiku-4-5": { provider: "claude", model: "claude-haiku-4-5-20251001" }
+};
+var RETIRED_MODELS = {
+  "qwen-vl-max": "qwen3.5-plus",
+  "qwen-vl-plus": "qwen3-vl-plus",
+  "qwen-vl-max-latest": "qwen3.5-plus",
+  "gemini-2.5-flash-lite-preview-06-17": "gemini-2.5-flash"
+};
+var PDFToMDPlugin = class extends import_obsidian6.Plugin {
   constructor() {
     super(...arguments);
     this.apiKeys = new Map();
@@ -32603,7 +32772,7 @@ var PDFToMDPlugin = class extends import_obsidian5.Plugin {
     this.addSettingTab(new PDFToMDSettingTab(this.app, this));
     const supportedImageExtensions = ["png", "jpg", "jpeg", "webp"];
     this.registerEvent(this.app.workspace.on("file-menu", (menu, file, source) => {
-      if (!(file instanceof import_obsidian5.TFile))
+      if (!(file instanceof import_obsidian6.TFile))
         return;
       if (file.extension === "pdf") {
         menu.addItem((item) => item.setTitle("Convert to Markdown").setIcon("file-text").onClick(() => this.convertFile(file)));
@@ -32620,7 +32789,7 @@ var PDFToMDPlugin = class extends import_obsidian5.Plugin {
     }));
   }
   async loadApiKeys() {
-    if (import_obsidian5.Platform.isIosApp) {
+    if (import_obsidian6.Platform.isIosApp) {
       const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const providers = ["openai", "qwen", "gemini", "claude", "local"];
@@ -32677,7 +32846,7 @@ var PDFToMDPlugin = class extends import_obsidian5.Plugin {
       const isPdf = file.extension === "pdf";
       const isImage = ["png", "jpg", "jpeg", "webp"].includes(file.extension.toLowerCase());
       if (!isPdf && !isImage) {
-        new import_obsidian5.Notice("\u274C Unsupported file type. Only PDF, PNG, JPG, JPEG, and WebP are supported.", 5e3);
+        new import_obsidian6.Notice("\u274C Unsupported file type. Only PDF, PNG, JPG, JPEG, and WebP are supported.", 5e3);
         return;
       }
       const apiKey = this.getApiKey(this.settings.provider) ?? "";
@@ -32696,7 +32865,7 @@ var PDFToMDPlugin = class extends import_obsidian5.Plugin {
         };
         const envVar = envVarMap[this.settings.provider] ?? "API_KEY";
         const providerName = providerNameMap[this.settings.provider] ?? this.settings.provider;
-        new import_obsidian5.Notice(`\u274C ${providerName} API Key not configured!
+        new import_obsidian6.Notice(`\u274C ${providerName} API Key not configured!
 
 Please set environment variable: ${envVar}
 
@@ -32704,7 +32873,7 @@ Then restart Obsidian.`, 1e4);
         console.error(`API Key missing. Environment variable: ${envVar}`);
         return;
       }
-      notice = new import_obsidian5.Notice(`Starting ${isPdf ? "PDF" : "Image"} conversion...`, 0);
+      notice = new import_obsidian6.Notice(`Starting ${isPdf ? "PDF" : "Image"} conversion...`, 0);
       const data = await this.app.vault.readBinary(file);
       const provider = this.createProvider(apiKey);
       const converter = new PDFConverter(provider, {
@@ -32730,10 +32899,10 @@ Then restart Obsidian.`, 1e4);
       const existingFile = this.app.vault.getAbstractFileByPath(outputPath);
       if (existingFile && this.settings.conflictResolution === "skip") {
         notice.hide();
-        new import_obsidian5.Notice(`File already exists: ${outputPath}. Skipped.`, 5e3);
+        new import_obsidian6.Notice(`File already exists: ${outputPath}. Skipped.`, 5e3);
         return;
       }
-      if (existingFile && existingFile instanceof import_obsidian5.TFile) {
+      if (existingFile && existingFile instanceof import_obsidian6.TFile) {
         await this.app.vault.modify(existingFile, markdown);
       } else {
         await this.app.vault.create(outputPath, markdown);
@@ -32744,11 +32913,11 @@ Then restart Obsidian.`, 1e4);
       notice?.hide();
       const message = error instanceof Error ? error.message : String(error);
       if (message.includes("Unauthorized") || message.includes("API key")) {
-        new import_obsidian5.Notice(`\u274C API Error: Invalid or expired API key. Please check your environment variables.`, 1e4);
+        new import_obsidian6.Notice(`\u274C API Error: Invalid or expired API key. Please check your environment variables.`, 1e4);
       } else if (message.includes("timeout")) {
-        new import_obsidian5.Notice(`\u274C Conversion timeout. Try increasing timeout in plugin settings or use a faster model.`, 1e4);
+        new import_obsidian6.Notice(`\u274C Conversion timeout. Try increasing timeout in plugin settings or use a faster model.`, 1e4);
       } else {
-        new import_obsidian5.Notice(`Error: ${message}`, 1e4);
+        new import_obsidian6.Notice(`Error: ${message}`, 1e4);
       }
       console.error("Conversion error:", error);
     }
@@ -32775,18 +32944,7 @@ Then restart Obsidian.`, 1e4);
     }
   }
   getModelDisplayName() {
-    const settings = this.settings;
-    const selectedModel = MODEL_OPTIONS.find((m) => m.id === settings.selectedModelId) || MODEL_OPTIONS[0];
-    if (selectedModel.provider === "openai") {
-      return selectedModel.apiModel;
-    }
-    if (selectedModel.provider === "qwen") {
-      return "qwen";
-    }
-    if (selectedModel.provider === "local") {
-      return settings.localModel.replace(":", "-");
-    }
-    return selectedModel.id;
+    return getActiveModel(this.settings).replace(/[:/\\]/g, "-");
   }
   createProgressBar(percent) {
     const filled = Math.round(percent / 100 * 20);
@@ -32796,8 +32954,7 @@ Then restart Obsidian.`, 1e4);
   }
   createProvider(apiKey) {
     const settings = this.settings;
-    const selectedModel = MODEL_OPTIONS.find((m) => m.id === settings.selectedModelId) || MODEL_OPTIONS[0];
-    const modelName = selectedModel.apiModel;
+    const modelName = getActiveModel(settings);
     switch (settings.provider) {
       case "openai":
         return new OpenAICompatibleProvider({
@@ -32819,7 +32976,7 @@ Then restart Obsidian.`, 1e4);
       case "local":
         return new OpenAICompatibleProvider({
           apiKey: apiKey || "",
-          model: settings.localModel || "glm-ocr:bf16"
+          model: modelName
         }, settings.localBaseUrl || "http://localhost:11434/v1");
       default:
         throw new Error(`Unknown provider: ${settings.provider}`);
@@ -32836,17 +32993,35 @@ Then restart Obsidian.`, 1e4);
       if (data.ollamaModel)
         data.localModel = data.ollamaModel;
     }
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
-    if (!this.settings.selectedModelId) {
-      if (this.settings.provider === "openai") {
-        const matchingModel = MODEL_OPTIONS.find((m) => m.provider === "openai" && m.apiModel === this.settings.openaiModel);
-        this.settings.selectedModelId = matchingModel ? matchingModel.id : "openai-gpt-4o";
-      } else if (this.settings.provider === "qwen") {
-        const matchingModel = MODEL_OPTIONS.find((m) => m.provider === "qwen" && m.apiModel === this.settings.qwenModel);
-        this.settings.selectedModelId = matchingModel ? matchingModel.id : "qwen-vl-max";
-      } else {
-        this.settings.selectedModelId = "qwen-vl-max";
+    if (data && !data.models) {
+      const models = { ...DEFAULT_MODELS };
+      if (data.openaiModel)
+        models.openai = data.openaiModel;
+      if (data.qwenModel)
+        models.qwen = data.qwenModel;
+      if (data.localModel)
+        models.local = data.localModel;
+      const legacy = LEGACY_MODEL_IDS[data.selectedModelId];
+      if (legacy) {
+        models[legacy.provider] = legacy.model;
+        data.provider = legacy.provider;
       }
+      data.models = models;
+      delete data.selectedModelId;
+      delete data.openaiModel;
+      delete data.qwenModel;
+      delete data.localModel;
+      delete data.customBaseUrl;
+      delete data.customModelName;
+    }
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+    this.settings.models = { ...DEFAULT_MODELS, ...data?.models ?? {} };
+    this.settings.cachedModels = { ...data?.cachedModels ?? {} };
+    this.settings.cachedAt = { ...data?.cachedAt ?? {} };
+    for (const p of Object.keys(this.settings.models)) {
+      const replacement = RETIRED_MODELS[this.settings.models[p]];
+      if (replacement)
+        this.settings.models[p] = replacement;
     }
   }
   async saveSettings() {
@@ -32856,15 +33031,15 @@ Then restart Obsidian.`, 1e4);
     try {
       const editor = this.app.workspace.activeEditor?.editor;
       if (!editor) {
-        new import_obsidian5.Notice("\u274C No active editor found");
+        new import_obsidian6.Notice("\u274C No active editor found");
         return;
       }
       const apiKey = this.getApiKey(this.settings.provider) ?? "";
       if (!apiKey && this.settings.provider !== "local") {
-        new import_obsidian5.Notice("\u274C API Key not configured");
+        new import_obsidian6.Notice("\u274C API Key not configured");
         return;
       }
-      const notice = new import_obsidian5.Notice("Converting image...", 0);
+      const notice = new import_obsidian6.Notice("Converting image...", 0);
       const imageData = await this.app.vault.readBinary(file);
       const provider = this.createProvider(apiKey);
       const converter = new PDFConverter(provider, {
@@ -32884,7 +33059,7 @@ Then restart Obsidian.`, 1e4);
         }
       }
       if (insertLine === -1) {
-        new import_obsidian5.Notice("\u274C Could not find image line in editor");
+        new import_obsidian6.Notice("\u274C Could not find image line in editor");
         return;
       }
       const newContent = lines.slice(0, insertLine + 1).join("\n") + "\n\n" + markdown + "\n\n" + lines.slice(insertLine + 1).join("\n");
@@ -32892,7 +33067,7 @@ Then restart Obsidian.`, 1e4);
       notice.setMessage(`\u2713 Image converted and inserted`);
       setTimeout(() => notice.hide(), 2e3);
     } catch (error) {
-      new import_obsidian5.Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 1e4);
+      new import_obsidian6.Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 1e4);
       console.error("Image conversion error:", error);
     }
   }
@@ -32900,26 +33075,26 @@ Then restart Obsidian.`, 1e4);
     try {
       const editor = this.app.workspace.activeEditor?.editor;
       if (!editor) {
-        new import_obsidian5.Notice("\u274C No active editor found");
+        new import_obsidian6.Notice("\u274C No active editor found");
         return;
       }
       const vaultPath = this.resolveImagePath(src);
       if (!vaultPath) {
-        new import_obsidian5.Notice("\u274C Could not resolve image path");
+        new import_obsidian6.Notice("\u274C Could not resolve image path");
         return;
       }
       const imageFile = this.app.vault.getAbstractFileByPath(vaultPath);
-      if (!imageFile || !(imageFile instanceof import_obsidian5.TFile)) {
-        new import_obsidian5.Notice("\u274C Image file not found in vault");
+      if (!imageFile || !(imageFile instanceof import_obsidian6.TFile)) {
+        new import_obsidian6.Notice("\u274C Image file not found in vault");
         return;
       }
       const imageData = await this.app.vault.readBinary(imageFile);
       const apiKey = this.getApiKey(this.settings.provider) ?? "";
       if (!apiKey && this.settings.provider !== "local") {
-        new import_obsidian5.Notice("\u274C API Key not configured");
+        new import_obsidian6.Notice("\u274C API Key not configured");
         return;
       }
-      const notice = new import_obsidian5.Notice("Converting image...", 0);
+      const notice = new import_obsidian6.Notice("Converting image...", 0);
       const provider = this.createProvider(apiKey);
       const converter = new PDFConverter(provider, {
         timeout: this.settings.timeout * 1e3,
@@ -32936,7 +33111,7 @@ Then restart Obsidian.`, 1e4);
         }
       }
       if (insertLine === -1) {
-        new import_obsidian5.Notice("\u274C Could not find image line in editor");
+        new import_obsidian6.Notice("\u274C Could not find image line in editor");
         return;
       }
       const newContent = lines.slice(0, insertLine + 1).join("\n") + "\n\n" + markdown + "\n\n" + lines.slice(insertLine + 1).join("\n");
@@ -32944,7 +33119,7 @@ Then restart Obsidian.`, 1e4);
       notice.setMessage(`\u2713 Image converted and inserted`);
       setTimeout(() => notice.hide(), 2e3);
     } catch (error) {
-      new import_obsidian5.Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 1e4);
+      new import_obsidian6.Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 1e4);
       console.error("Image conversion error:", error);
     }
   }
