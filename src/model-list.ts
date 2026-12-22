@@ -22,6 +22,7 @@ export const FALLBACK_MODELS: Record<Provider, ModelInfo[]> = {
     { id: 'gpt-5.4', name: 'GPT-5.4' },
   ],
   gemini: [
+    { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
     { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash' },
     { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
     { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
@@ -42,7 +43,7 @@ export const FALLBACK_MODELS: Record<Provider, ModelInfo[]> = {
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
   openai: 'gpt-5.4-mini',
-  gemini: 'gemini-3.5-flash',
+  gemini: 'gemini-3.8-flash',
   claude: 'claude-haiku-4-5-20251001',
   qwen: 'qwen3.5-plus',
   local: 'glm-ocr:bf16',
