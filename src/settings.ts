@@ -390,10 +390,11 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           .setValue(envValue ? '✓ Configured' : '✗ Not configured')
           .setDisabled(true)
       )
-      .addButton(button =>
-        button
-          .setButtonText(envValue ? '✓ Found' : '⚠️ Missing')
-          .setClass(envValue ? 'mod-cta' : 'mod-warning')
+      .addButton(button => {
+        button.buttonEl.style.backgroundColor = envValue ? '#2e9d4f' : '#e0b400';
+        button.buttonEl.style.color = envValue ? '#ffffff' : '#000000';
+        return button
+          .setButtonText(envValue ? 'Found' : 'Missing')
           .onClick(async () => {
             if (envValue) {
               new Notice(`✓ ${envVarName} is configured`, 3000);
@@ -403,8 +404,8 @@ export class PDFToMDSettingTab extends PluginSettingTab {
                 5000
               );
             }
-          })
-      );
+          });
+      });
   }
 
   private getEnvValue(envVarName: string): string | null {

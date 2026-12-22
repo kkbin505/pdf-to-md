@@ -32385,15 +32385,19 @@ var PDFToMDSettingTab = class extends import_obsidian2.PluginSettingTab {
     }
     const envValue = this.getEnvValue(envVarName);
     new import_obsidian2.Setting(containerEl).setName(keyLabel).setDesc(`${keyDesc}
-**Environment Variable:** \`${envVarName}\``).addText((text) => text.setPlaceholder("Loading from environment variable...").setValue(envValue ? "\u2713 Configured" : "\u2717 Not configured").setDisabled(true)).addButton((button) => button.setButtonText(envValue ? "\u2713 Found" : "\u26A0\uFE0F Missing").setClass(envValue ? "mod-cta" : "mod-warning").onClick(async () => {
-      if (envValue) {
-        new import_obsidian2.Notice(`\u2713 ${envVarName} is configured`, 3e3);
-      } else {
-        new import_obsidian2.Notice(`\u26A0\uFE0F ${envVarName} not found.
+**Environment Variable:** \`${envVarName}\``).addText((text) => text.setPlaceholder("Loading from environment variable...").setValue(envValue ? "\u2713 Configured" : "\u2717 Not configured").setDisabled(true)).addButton((button) => {
+      button.buttonEl.style.backgroundColor = envValue ? "#2e9d4f" : "#e0b400";
+      button.buttonEl.style.color = envValue ? "#ffffff" : "#000000";
+      return button.setButtonText(envValue ? "Found" : "Missing").onClick(async () => {
+        if (envValue) {
+          new import_obsidian2.Notice(`\u2713 ${envVarName} is configured`, 3e3);
+        } else {
+          new import_obsidian2.Notice(`\u26A0\uFE0F ${envVarName} not found.
 
 Please set the environment variable and restart Obsidian.`, 5e3);
-      }
-    }));
+        }
+      });
+    });
   }
   getEnvValue(envVarName) {
     try {
