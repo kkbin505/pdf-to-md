@@ -18,6 +18,7 @@ export const PROVIDERS: { id: Provider; name: string }[] = [
 /** Built-in list, used before the first refresh or when the API is unreachable. */
 export const FALLBACK_MODELS: Record<Provider, ModelInfo[]> = {
   openai: [
+    { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' },
     { id: 'gpt-5.4-mini', name: 'GPT-5.4 Mini' },
     { id: 'gpt-5.4', name: 'GPT-5.4' },
   ],
@@ -43,7 +44,7 @@ export const FALLBACK_MODELS: Record<Provider, ModelInfo[]> = {
 };
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
-  openai: 'gpt-5.4-mini',
+  openai: 'gpt-5.6-luna',
   gemini: 'gemini-3.8-flash',
   claude: 'claude-haiku-5-5',
   qwen: 'qwen3.5-plus',

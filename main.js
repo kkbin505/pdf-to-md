@@ -32069,6 +32069,7 @@ var PROVIDERS = [
 ];
 var FALLBACK_MODELS = {
   openai: [
+    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna" },
     { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
     { id: "gpt-5.4", name: "GPT-5.4" }
   ],
@@ -32093,7 +32094,7 @@ var FALLBACK_MODELS = {
   local: [{ id: "glm-ocr:bf16", name: "glm-ocr:bf16" }]
 };
 var DEFAULT_MODELS = {
-  openai: "gpt-5.4-mini",
+  openai: "gpt-5.6-luna",
   gemini: "gemini-3.8-flash",
   claude: "claude-haiku-5-5",
   qwen: "qwen3.5-plus",
