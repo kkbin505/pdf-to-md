@@ -32099,7 +32099,7 @@ var DEFAULT_MODELS = {
 };
 var OPENAI_EXCLUDE = /embedding|tts|whisper|dall-e|audio|realtime|live|transcribe|search|moderation|image|codex|instruct|-pro\b|healthcare/i;
 var OPENAI_INCLUDE = /^(gpt-[4-9]|o\d|chatgpt-)/i;
-var GEMINI_EXCLUDE = /embedding|aqa|imagen|tts|veo|learnlm|robotics/i;
+var GEMINI_EXCLUDE = /embedding|aqa|imagen|image|nano-banana|tts|transcribe|veo|learnlm|robotics|computer-use|customtools/i;
 var QWEN_INCLUDE = /vl|omni|qvq|ocr|^qwen3\.[5-9]|^qwen[4-9]|^gui-/i;
 var QWEN_EXCLUDE = /realtime|audio|speech|tts|asr|-mt-|character|coder|embedding|rerank|image|livetranslate|^qwen3\.7-max/i;
 async function getJson(url, headers) {

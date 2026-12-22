@@ -53,7 +53,8 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
 // and domain-specific variants (healthcare) that clutter the list.
 const OPENAI_EXCLUDE = /embedding|tts|whisper|dall-e|audio|realtime|live|transcribe|search|moderation|image|codex|instruct|-pro\b|healthcare/i;
 const OPENAI_INCLUDE = /^(gpt-[4-9]|o\d|chatgpt-)/i;
-const GEMINI_EXCLUDE = /embedding|aqa|imagen|tts|veo|learnlm|robotics/i;
+// Excluded: image generators (image / nano-banana), audio-only (transcribe, tts), agents (computer-use, customtools).
+const GEMINI_EXCLUDE = /embedding|aqa|imagen|image|nano-banana|tts|transcribe|veo|learnlm|robotics|computer-use|customtools/i;
 // Vision: VL / OCR / omni models, and Qwen 3.5+ which is natively multimodal.
 // Realtime models are WebSocket-only; audio/speech/translation models take no images.
 const QWEN_INCLUDE = /vl|omni|qvq|ocr|^qwen3\.[5-9]|^qwen[4-9]|^gui-/i;
