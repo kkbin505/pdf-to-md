@@ -50,7 +50,7 @@ export function getActiveModel(settings: PDFToMDSettings): string {
 
 export class PDFToMDSettingTab extends PluginSettingTab {
   plugin: PDFToMDPlugin;
-  private refreshing = false;
+  private refreshing = new Set<Provider>();
 
   constructor(app: App, plugin: PDFToMDPlugin) {
     super(app, plugin);
@@ -59,14 +59,17 @@ export class PDFToMDSettingTab extends PluginSettingTab {
 
   /** Fetch the model list for a provider and store it in the cache. */
   private async refreshModels(provider: Provider, silent: boolean): Promise<void> {
-    if (this.refreshing) return;
+    if (this.refreshing.has(provider)) {
+      if (!silent) new Notice('Model list refresh already in progress…', 3000);
+      return;
+    }
     const apiKey = this.plugin.apiKeys.get(provider) ?? '';
     if (!apiKey && provider !== 'local') {
       if (!silent) new Notice('⚠️ API key not configured — cannot fetch model list.', 5000);
       return;
     }
 
-    this.refreshing = true;
+    this.refreshing.add(provider);
     try {
       const models = await fetchModels(provider, apiKey, this.plugin.settings.localBaseUrl);
       if (models.length === 0) {
@@ -82,7 +85,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       console.error(`Failed to fetch models for ${provider}:`, e);
       if (!silent) new Notice(`❌ Failed to fetch model list: ${msg}`, 8000);
     } finally {
-      this.refreshing = false;
+      this.refreshing.delete(provider);
     }
     // Re-render only if this provider is still the one shown
     if (this.plugin.settings.provider === provider) this.display();

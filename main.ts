@@ -359,6 +359,11 @@ export default class PDFToMDPlugin extends Plugin {
         models[legacy.provider] = legacy.model;
         data.provider = legacy.provider;
       }
+      // One-time remap of retired models (only during migration, so later explicit choices are kept)
+      for (const p of Object.keys(models) as Provider[]) {
+        const replacement = RETIRED_MODELS[models[p]];
+        if (replacement) models[p] = replacement;
+      }
       data.models = models;
       delete data.selectedModelId;
       delete data.openaiModel;
@@ -373,10 +378,6 @@ export default class PDFToMDPlugin extends Plugin {
     this.settings.models = { ...DEFAULT_MODELS, ...(data?.models ?? {}) };
     this.settings.cachedModels = { ...(data?.cachedModels ?? {}) };
     this.settings.cachedAt = { ...(data?.cachedAt ?? {}) };
-    for (const p of Object.keys(this.settings.models) as Provider[]) {
-      const replacement = RETIRED_MODELS[this.settings.models[p]];
-      if (replacement) this.settings.models[p] = replacement;
-    }
   }
 
   async saveSettings() {

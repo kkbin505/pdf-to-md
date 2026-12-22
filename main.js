@@ -32186,19 +32186,22 @@ function getActiveModel(settings) {
 var PDFToMDSettingTab = class extends import_obsidian2.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
-    this.refreshing = false;
+    this.refreshing = new Set();
     this.plugin = plugin;
   }
   async refreshModels(provider, silent) {
-    if (this.refreshing)
+    if (this.refreshing.has(provider)) {
+      if (!silent)
+        new import_obsidian2.Notice("Model list refresh already in progress\u2026", 3e3);
       return;
+    }
     const apiKey = this.plugin.apiKeys.get(provider) ?? "";
     if (!apiKey && provider !== "local") {
       if (!silent)
         new import_obsidian2.Notice("\u26A0\uFE0F API key not configured \u2014 cannot fetch model list.", 5e3);
       return;
     }
-    this.refreshing = true;
+    this.refreshing.add(provider);
     try {
       const models = await fetchModels(provider, apiKey, this.plugin.settings.localBaseUrl);
       if (models.length === 0) {
@@ -32217,7 +32220,7 @@ var PDFToMDSettingTab = class extends import_obsidian2.PluginSettingTab {
       if (!silent)
         new import_obsidian2.Notice(`\u274C Failed to fetch model list: ${msg}`, 8e3);
     } finally {
-      this.refreshing = false;
+      this.refreshing.delete(provider);
     }
     if (this.plugin.settings.provider === provider)
       this.display();
@@ -33006,6 +33009,11 @@ Then restart Obsidian.`, 1e4);
         models[legacy.provider] = legacy.model;
         data.provider = legacy.provider;
       }
+      for (const p of Object.keys(models)) {
+        const replacement = RETIRED_MODELS[models[p]];
+        if (replacement)
+          models[p] = replacement;
+      }
       data.models = models;
       delete data.selectedModelId;
       delete data.openaiModel;
@@ -33018,11 +33026,6 @@ Then restart Obsidian.`, 1e4);
     this.settings.models = { ...DEFAULT_MODELS, ...data?.models ?? {} };
     this.settings.cachedModels = { ...data?.cachedModels ?? {} };
     this.settings.cachedAt = { ...data?.cachedAt ?? {} };
-    for (const p of Object.keys(this.settings.models)) {
-      const replacement = RETIRED_MODELS[this.settings.models[p]];
-      if (replacement)
-        this.settings.models[p] = replacement;
-    }
   }
   async saveSettings() {
     await this.saveData(this.settings);
