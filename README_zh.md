@@ -117,7 +117,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 示例：
 输入:  my_notes.pdf
 输出:  my_notes_qwen3.5-plus.md (使用千问)
-       my_notes_gpt-5.4.md      (使用 GPT 5.4)
+       my_notes_gpt-5.6-luna.md (使用 GPT 5.6 Luna)
 ```
 
 ![pdf](example/page1.jpg)
@@ -129,6 +129,25 @@ source ~/.bashrc  # 或 source ~/.zshrc
 ### GPT
 
 ![pdf](example/qwen.jpg)
+
+### 支持的模型与推荐
+
+每个服务商的模型列表都从其 API 实时获取（设置里点 🔄），已下线的模型会自动消失，新模型无需更新插件即可使用。默认模型如下：
+
+| 服务商 | 默认模型 | 环境变量 | 费用 |
+|---|---|---|---|
+| **Google Gemini** 🏆 | `gemini-3.8-flash` | `GEMINI_API_KEY` | 有免费额度 |
+| **OpenAI** | `gpt-5.6-luna` | `OPENAI_API_KEY` | 付费 |
+| **Anthropic Claude** | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` | 付费 |
+| **阿里千问** | `qwen3.5-plus` | `DASHSCOPE_API_KEY` | 付费（便宜） |
+| **本地**（Ollama / LM Studio / llama.cpp） | `glm-ocr:bf16` | — | 免费、离线 |
+
+| 优先级 | 推荐 | 理由 |
+|---|---|---|
+| **1️⃣ 免费云端首选** | Gemini `gemini-3.8-flash` | 免费，实测手写笔记识别效果优于 `gpt-5.4-mini` |
+| **2️⃣ 免费离线** | 本地 `glm-ocr:bf16` | 无需 API Key，数据不出本机 |
+| **3️⃣ 国内用户** | 千问 `qwen3.5-plus` | 付费里最便宜，国内访问快 |
+| **4️⃣ 已有付费账号** | OpenAI `gpt-5.6-luna` / Claude `claude-haiku-5-5` | 效果优秀 |
 
 ### 插件设置详解
 
@@ -164,7 +183,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 最近在深入学习控制理论，虽然非常喜欢**讯飞本 (iFlytek Smart Notebook)** 带来的手写体验，但在将笔记整理到 **Obsidian** 时遇到了巨大障碍：原装软件对数学公式的识别极不友好，导致整理效率低下。
 
-为了解决这个痛点，我开发了这个插件。基于 **千问-VL**、**GPT-4o/GPT-5.4** 和 **Gemini**，实现：
+为了解决这个痛点，我开发了这个插件。基于 **Gemini**、**GPT**、**Claude**、**千问** 或本地模型，实现：
 - **混合排版精准识别**：完美处理文字与复杂公式的混合
 - **LaTeX 数学公式**：将方程式转换为清晰的 LaTeX 代码（`$...$` 和 `$$...$$`），在 Obsidian 中直接完美渲染
 - **灵活与低成本**：在 Obsidian 内部一键切换超高性价比（千问 ¥0.00345/页）或极速云端模型
@@ -208,7 +227,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - 1. 增加超时时间（设置 → 60秒 → 90秒）
 - 2. 降低 DPI（200 → 150）使转换更快
 - 3. 检查网络速度
-- 4. 尝试换用更快的模型（千问 VL Max 或 GPT-4o Mini）
+- 4. 尝试换用更快的模型（如 `gemini-3.8-flash` 或 `qwen3.5-plus`）
 
 ### Q: 为什么输出结果有时不完美？
 **A:** 质量受以下因素影响：
@@ -219,7 +238,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 **改进建议：**
 - 提高 DPI 以获得更清晰的渲染
-- 使用更强的模型（如 GPT-4o 或 GPT-5.4 通常更准确）
+- 使用更强的模型（如 `gpt-5.6-luna` 或 `claude-haiku-5-5`）
 - 接受少量错误并手动修正
 
 ### Q: 输出的 LaTeX 公式无法在 Obsidian 中渲染？
