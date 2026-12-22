@@ -32079,6 +32079,7 @@ var FALLBACK_MODELS = {
     { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" }
   ],
   claude: [
+    { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
     { id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5" },
     { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" },
     { id: "claude-opus-4-7", name: "Claude Opus 4.7" }
@@ -32094,7 +32095,7 @@ var FALLBACK_MODELS = {
 var DEFAULT_MODELS = {
   openai: "gpt-5.4-mini",
   gemini: "gemini-3.8-flash",
-  claude: "claude-haiku-4-5-20251001",
+  claude: "claude-haiku-5-5",
   qwen: "qwen3.5-plus",
   local: "glm-ocr:bf16"
 };
