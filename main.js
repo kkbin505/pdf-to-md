@@ -32728,7 +32728,12 @@ var AnthropicProvider = class {
       const msg = response.json?.error?.message ?? response.text;
       throw new Error(`Anthropic API Error ${response.status}: ${msg}`);
     }
-    return response.json.content[0].text;
+    const blocks = response.json?.content ?? [];
+    const text = blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
+    if (!text) {
+      throw new Error(`Anthropic API returned no text (stop_reason: ${response.json?.stop_reason ?? "unknown"})`);
+    }
+    return text;
   }
   getPrompt() {
     return `Transcribe the content in this image into Markdown format:
