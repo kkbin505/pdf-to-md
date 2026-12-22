@@ -22,8 +22,8 @@ ollama pull glm-ocr:bf16
 ```
 
 然后在插件设置中：
-- 模型 → **Ollama (Local)**
-- Ollama Model → `glm-ocr:bf16`
+- Provider → **Local (Ollama / LM Studio / llama.cpp)**
+- Model → 点击 🔄 后选择 `glm-ocr:bf16`
 
 ---
 
@@ -102,7 +102,9 @@ source ~/.bashrc  # 或 source ~/.zshrc
 **2️⃣ 选择 AI 模型**
 
 打开 Obsidian 设置 → PDF to Markdown：
-- 在统一的 **Model** 下拉菜单中直接选择你想要使用的模型（支持各种 GPT-4o、GPT-5.4、千问以及 Gemini 模型）。
+- 先选择 **Provider**（服务商），再选择 **Model**。
+- 点击模型下拉框旁的 🔄，插件会从服务商 API 拉取当前可用的模型列表：已下线的模型自动消失，新模型无需更新插件即可使用。刷新之前使用内置的少量默认模型。
+- 列表里没有想要的模型？在 **Custom model ID** 中直接填写模型 ID。
 
 **3️⃣ 转换 PDF**
 
@@ -114,8 +116,8 @@ source ~/.bashrc  # 或 source ~/.zshrc
 ```
 示例：
 输入:  my_notes.pdf
-输出:  my_notes_qwen.md         (使用千问)
-       my_notes_gpt-5.4.md      (使用 GPT 5.4)
+输出:  my_notes_qwen3.5-plus.md (使用千问)
+       my_notes_gpt-5.6-luna.md (使用 GPT 5.6 Luna)
 ```
 
 ![pdf](example/page1.jpg)
@@ -128,11 +130,32 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 ![pdf](example/qwen.jpg)
 
+### 支持的模型与推荐
+
+每个服务商的模型列表都从其 API 实时获取（设置里点 🔄），已下线的模型会自动消失，新模型无需更新插件即可使用。默认模型如下：
+
+| 服务商 | 默认模型 | 环境变量 | 费用 |
+|---|---|---|---|
+| **Google Gemini** 🏆 | `gemini-3.8-flash` | `GEMINI_API_KEY` | 有免费额度 |
+| **OpenAI** | `gpt-5.6-luna` | `OPENAI_API_KEY` | 付费 |
+| **Anthropic Claude** | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` | 付费 |
+| **阿里千问** | `qwen3.5-plus` | `DASHSCOPE_API_KEY` | 付费（便宜） |
+| **本地**（Ollama / LM Studio / llama.cpp） | `glm-ocr:bf16` | — | 免费、离线 |
+
+| 优先级 | 推荐 | 理由 |
+|---|---|---|
+| **1️⃣ 免费云端首选** | Gemini `gemini-3.8-flash` | 免费，实测手写笔记识别效果优于 `gpt-5.4-mini` |
+| **2️⃣ 免费离线** | 本地 `glm-ocr:bf16` | 无需 API Key，数据不出本机 |
+| **3️⃣ 国内用户** | 千问 `qwen3.5-plus` | 付费里最便宜，国内访问快 |
+| **4️⃣ 已有付费账号** | OpenAI `gpt-5.6-luna` / Claude `claude-haiku-5-5` | 效果优秀 |
+
 ### 插件设置详解
 
 | 选项 | 默认值 | 说明 |
 |---|---|---|
-| **Model** | 千问 VL Max | 在下拉菜单中选择要使用的 AI 模型 |
+| **Provider** | 阿里千问 | 选择 AI 服务商 |
+| **Model** | qwen3.5-plus | 从服务商 API 获取的模型列表（点 🔄 刷新） |
+| **Custom model ID** | （空） | 手动填写任意模型 ID，优先于下拉框 |
 | **API Key 状态** | 自动检测 | 显示环境变量配置状态（只读） |
 | **PDF 渲染 DPI** | 150 | 更高的 DPI 质量更好但速度更慢（100-400） |
 | **API 超时** | 60 秒 | API 请求的最大等待时间 |
@@ -143,7 +166,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - **覆盖：** 直接覆盖已存在的文件（⚠️ 会丢失之前的内容）
 - **跳过：** 如果文件已存在则不生成新文件
 - **时间戳：** 在文件名中添加时间戳
-- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen.md`）
+- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen3.5-plus.md`）
 
 ---
 
@@ -160,7 +183,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 最近在深入学习控制理论，虽然非常喜欢**讯飞本 (iFlytek Smart Notebook)** 带来的手写体验，但在将笔记整理到 **Obsidian** 时遇到了巨大障碍：原装软件对数学公式的识别极不友好，导致整理效率低下。
 
-为了解决这个痛点，我开发了这个插件。基于 **千问-VL**、**GPT-4o/GPT-5.4** 和 **Gemini**，实现：
+为了解决这个痛点，我开发了这个插件。基于 **Gemini**、**GPT**、**Claude**、**千问** 或本地模型，实现：
 - **混合排版精准识别**：完美处理文字与复杂公式的混合
 - **LaTeX 数学公式**：将方程式转换为清晰的 LaTeX 代码（`$...$` 和 `$$...$$`），在 Obsidian 中直接完美渲染
 - **灵活与低成本**：在 Obsidian 内部一键切换超高性价比（千问 ¥0.00345/页）或极速云端模型
@@ -204,7 +227,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - 1. 增加超时时间（设置 → 60秒 → 90秒）
 - 2. 降低 DPI（200 → 150）使转换更快
 - 3. 检查网络速度
-- 4. 尝试换用更快的模型（千问 VL Max 或 GPT-4o Mini）
+- 4. 尝试换用更快的模型（如 `gemini-3.8-flash` 或 `qwen3.5-plus`）
 
 ### Q: 为什么输出结果有时不完美？
 **A:** 质量受以下因素影响：
@@ -215,7 +238,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 
 **改进建议：**
 - 提高 DPI 以获得更清晰的渲染
-- 使用更强的模型（如 GPT-4o 或 GPT-5.4 通常更准确）
+- 使用更强的模型（如 `gpt-5.6-luna` 或 `claude-haiku-5-5`）
 - 接受少量错误并手动修正
 
 ### Q: 输出的 LaTeX 公式无法在 Obsidian 中渲染？

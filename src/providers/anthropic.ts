@@ -60,7 +60,13 @@ export class AnthropicProvider implements ModelProvider {
       throw new Error(`Anthropic API Error ${response.status}: ${msg}`);
     }
 
-    return response.json.content[0].text;
+    // Newer models may return non-text blocks (e.g. thinking) before the text; join all text blocks.
+    const blocks: any[] = response.json?.content ?? [];
+    const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('');
+    if (!text) {
+      throw new Error(`Anthropic API returned no text (stop_reason: ${response.json?.stop_reason ?? 'unknown'})`);
+    }
+    return text;
   }
 
   private getPrompt(): string {

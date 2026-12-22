@@ -22,8 +22,8 @@ ollama pull glm-ocr:bf16
 ```
 
 Then in plugin settings:
-- Model → **Ollama (Local)**
-- Ollama Model → `glm-ocr:bf16`
+- Provider → **Local (Ollama / LM Studio / llama.cpp)**
+- Model → click 🔄 and pick `glm-ocr:bf16`
 
 
 ---
@@ -32,7 +32,7 @@ Then in plugin settings:
 
 While studying control theory, I fell in love with the handwriting experience of the **iFlytek Smart Notebook**. However, organizing notes in **Obsidian** proved frustrating: the native OCR was terrible at recognizing mathematical formulas.
 
-I developed this plugin to solve that problem. It leverages powerful Vision Language Models (**Qwen-VL**, **GPT-5.4**, and **Gemini**) to provide:
+I developed this plugin to solve that problem. It leverages powerful Vision Language Models (**Gemini**, **GPT**, **Claude**, **Qwen**, or a local model) to provide:
 - **Accurate Mixed Recognition:** Seamlessly handles text and complex formulas
 - **LaTeX Math Formulas:** Converts equations into clear Obsidian-renderable LaTeX ($...$ and $$...$$)
 - **Cost-Effective & Flexible:** Choose cheap, fast, or ultra-accurate models inside Obsidian
@@ -127,7 +127,9 @@ source ~/.bashrc  # or source ~/.zshrc
 **2️⃣ Select AI Provider**
 
 Open Obsidian Settings → PDF to Markdown:
-- Select the AI model directly from the unified **Model** dropdown.
+- Choose a **Provider**, then pick a **Model**.
+- Click 🔄 next to the model dropdown to fetch the provider's current model list from its API, so retired models disappear and new ones show up without a plugin update. Until you refresh, a small built-in list is used.
+- Need a model the list doesn't show? Type it in **Custom model ID**.
 
 **3️⃣ Convert PDF/image**
 
@@ -153,33 +155,49 @@ Right-click any image inside an open note → **"Convert Image to Markdown"**. T
 
 ### Supported AI Models
 
-#### 🧪 A4 Handwritten Notes Test Data (2 pages of Scratch.pdf)
+Each provider's model list is fetched live from its API (click 🔄 in settings), so retired models disappear and new ones appear without a plugin update. These are the defaults:
 
-| Provider | Model | Input/Output | Quality | **Cost/Page** | Rating |
-|---|---|---|---|---|---|
-| **Local** | glm-ocr:bf16 | | 0 | ⭐⭐⭐⭐⭐ |
-| **Gemini** 🏆 | gemini-2.5-flash | 638/552 | Excellent | **$0** (Free) | ⭐⭐⭐⭐ |
-| **Qwen** | qwen-vl-plus | 2824/589 | Excellent | **$0.00048** | ⭐⭐⭐⭐ |
-| **Claude** | claude-haiku-4-5-20251001 | 3156/629 | Excellent | **$0.00315** | ⭐⭐⭐⭐ |
-| **OpenAI** | gpt-5.4-mini | 5550/566 | Excellent | **$0.00335** | ⭐⭐⭐⭐ |
-| **iFlytek** | Spark | - | Poor | **$0** (Free) | ⭐ |
-
+| Provider | Default model | Env variable | Cost |
+|---|---|---|---|
+| **Google Gemini** 🏆 | `gemini-3.8-flash` | `GEMINI_API_KEY` | Free tier |
+| **OpenAI** | `gpt-5.6-luna` | `OPENAI_API_KEY` | Paid |
+| **Anthropic Claude** | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` | Paid |
+| **Alibaba Qwen** | `qwen3.5-plus` | `DASHSCOPE_API_KEY` | Paid (cheap) |
+| **Local** (Ollama / LM Studio / llama.cpp) | `glm-ocr:bf16` | — | Free, offline |
 
 #### 💡 Recommendation Guide
 
-| Priority | Recommended | Cost/Page | Reason |
-|---|---|---|---|
-| **1️⃣ First Choice** | glm-ocr:bf16 | $0 | free, excellent recognitio, Local, fast |
-| **2️⃣ China Users** | Qwen | $0.00048 | Cheapest paid option, stable quality, fast |
-| **3️⃣ Cost Conscious** | OpenAI | $0.00335 | Most tokens but lowest unit price, competitive cost |
-| **❌ Not Recommended** | iFlytek | $0 | Free but poor formula recognition, text-only |
+| Priority | Recommended | Reason |
+|---|---|---|
+| **1️⃣ Best free cloud** | Gemini `gemini-3.8-flash` | Free, and more accurate than `gpt-5.4-mini` on handwritten notes in our tests |
+| **2️⃣ Free & offline** | Local `glm-ocr:bf16` | No API key, nothing leaves your machine |
+| **3️⃣ China users** | Qwen `qwen3.5-plus` | Cheapest paid option, fast from mainland China |
+| **4️⃣ Already paying** | OpenAI `gpt-5.6-luna` / Claude `claude-haiku-5-5` | Excellent quality |
+| **❌ Not recommended** | iFlytek Spark | Poor formula recognition, text-only |
+
+<details>
+<summary>🧪 Earlier benchmark (older models, 2 pages of handwritten Scratch.pdf)</summary>
+
+Some of these models have since been retired (e.g. `qwen-vl-plus`).
+
+| Provider | Model | Input/Output tokens | Quality | Cost/Page |
+|---|---|---|---|---|
+| **Gemini** | gemini-2.5-flash | 638/552 | Excellent | $0 (Free) |
+| **Qwen** | qwen-vl-plus | 2824/589 | Excellent | $0.00048 |
+| **Claude** | claude-haiku-4-5-20251001 | 3156/629 | Excellent | $0.00315 |
+| **OpenAI** | gpt-5.4-mini | 5550/566 | Excellent | $0.00335 |
+| **iFlytek** | Spark | - | Poor | $0 (Free) |
+
+</details>
 
 
 ### Plugin Settings
 
 | Option | Default | Description |
 |---|---|---|
-| **Model** | Qwen VL Max | Select the AI model from the unified list |
+| **Provider** | Alibaba Qwen | AI service to use |
+| **Model** | qwen3.5-plus | Model list fetched from the provider's API (🔄 to refresh) |
+| **Custom model ID** | (empty) | Overrides the dropdown with any model id |
 | **API Key Status** | Auto-detect | Shows environment variable status (read-only) |
 | **PDF Rendering DPI** | 150 | Higher DPI = better quality but slower (100-400) |
 | **API Timeout** | 60s | Maximum wait time for API response |
@@ -190,7 +208,7 @@ Right-click any image inside an open note → **"Convert Image to Markdown"**. T
 - **Overwrite:** Replace existing file (⚠️ loses previous content)
 - **Skip:** Don't generate if file exists
 - **Add Timestamp:** Append timestamp to filename
-- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen.md`)
+- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen3.5-plus.md`)
 
 ---
 
