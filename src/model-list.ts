@@ -48,8 +48,11 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
   local: 'glm-ocr:bf16',
 };
 
-const OPENAI_EXCLUDE = /embedding|tts|whisper|dall-e|audio|realtime|transcribe|search|moderation|image|codex|instruct/i;
-const OPENAI_INCLUDE = /^(gpt-4o|gpt-4\.1|gpt-5|o3|o4|chatgpt-4o)/i;
+// Any GPT-4+ / o-series chat model; future generations (gpt-6, gpt-7…) match automatically.
+// Excluded: non-chat endpoints (pro / codex are Responses-API only), audio, realtime/live, image,
+// and domain-specific variants (healthcare) that clutter the list.
+const OPENAI_EXCLUDE = /embedding|tts|whisper|dall-e|audio|realtime|live|transcribe|search|moderation|image|codex|instruct|-pro\b|healthcare/i;
+const OPENAI_INCLUDE = /^(gpt-[4-9]|o\d|chatgpt-)/i;
 const GEMINI_EXCLUDE = /embedding|aqa|imagen|tts|veo|learnlm|robotics/i;
 // Vision: VL / OCR / omni models, and Qwen 3.5+ which is natively multimodal.
 // Realtime models are WebSocket-only; audio/speech/translation models take no images.
