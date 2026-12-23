@@ -1,1 +1,27 @@
-/* Empty styles file for the plugin */
+/* PDF to Markdown plugin styles */
+
+.pdf-to-md-security-notice {
+  margin-bottom: 20px;
+  padding: 12px;
+  background: var(--background-secondary);
+  border-left: 4px solid var(--interactive-accent);
+  border-radius: 4px;
+}
+
+.pdf-to-md-slider-value {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-to-md-key-found,
+.pdf-to-md-key-found:hover {
+  background-color: #2e9d4f;
+  color: #ffffff;
+}
+
+.pdf-to-md-key-missing,
+.pdf-to-md-key-missing:hover {
+  background-color: #e0b400;
+  color: #000000;
+}

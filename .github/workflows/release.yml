@@ -18,18 +18,24 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - run: npm ci
+
+      - run: npm run lint
 
       - run: npm run build
 
       - uses: actions/attest-build-provenance@v2
         with:
-          subject-path: main.js
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             main.js
             manifest.json
+            styles.css

@@ -1,15 +1,25 @@
 import { requestUrl } from 'obsidian';
 import { ModelProvider, ProviderConfig } from './base';
 
+interface ChatCompletionResponse {
+  choices?: { finish_reason?: string; message?: { content?: string | null } }[];
+}
+
+/** Output budget. Reasoning models (gpt-5, Gemini 2.5+) spend part of it thinking before they answer. */
+const MAX_OUTPUT_TOKENS = 8192;
+
 export class OpenAICompatibleProvider implements ModelProvider {
   private apiKey: string;
   private model: string;
   private baseUrl: string;
+  private extraBody: Record<string, unknown>;
 
-  constructor(config: ProviderConfig, baseUrl: string) {
+  /** extraBody: provider-specific request fields, e.g. `{ enable_thinking: false }` for Qwen. */
+  constructor(config: ProviderConfig, baseUrl: string, extraBody: Record<string, unknown> = {}) {
     this.apiKey = config.apiKey;
     this.model = config.model;
     this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.extraBody = extraBody;
   }
 
   async recognize(imageBase64: string): Promise<string> {
@@ -32,8 +42,9 @@ export class OpenAICompatibleProvider implements ModelProvider {
           ],
         },
       ],
-      max_completion_tokens: 2000,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
       stream: false,
+      ...this.extraBody,
     };
 
     const headers: Record<string, string> = {
@@ -55,14 +66,22 @@ export class OpenAICompatibleProvider implements ModelProvider {
       throw new Error(`API Error ${response.status}: ${response.text.substring(0, 300)}`);
     }
 
-    let parsed: any;
+    let parsed: ChatCompletionResponse;
     try {
-      parsed = response.json;
-    } catch (e) {
+      parsed = response.json as ChatCompletionResponse;
+    } catch {
       throw new Error(`JSON parse failed. Raw response (first 500 chars): ${response.text.substring(0, 500)}`);
     }
 
-    return parsed.choices[0].message.content;
+    const choice = parsed.choices?.[0];
+    const content = choice?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+      const reason = choice?.finish_reason === 'length'
+        ? 'the model used its whole output budget (often on reasoning) before answering'
+        : `finish_reason: ${choice?.finish_reason ?? 'unknown'}`;
+      throw new Error(`Model ${this.model} returned no text (${reason}). Try another model.`);
+    }
+    return content;
   }
 
   private getMediaType(imageBase64: string): string {

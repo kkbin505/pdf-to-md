@@ -1,6 +1,12 @@
 import { requestUrl } from 'obsidian';
 import { ModelProvider, ProviderConfig } from './base';
 
+interface AnthropicResponse {
+  content?: { type: string; text?: string }[];
+  stop_reason?: string;
+  error?: { message?: string };
+}
+
 export class AnthropicProvider implements ModelProvider {
   private apiKey: string;
   private model: string;
@@ -21,7 +27,7 @@ export class AnthropicProvider implements ModelProvider {
   async recognize(imageBase64: string): Promise<string> {
     const payload = {
       model: this.model,
-      max_tokens: 2000,
+      max_tokens: 8192,
       messages: [
         {
           role: 'user',
@@ -55,16 +61,25 @@ export class AnthropicProvider implements ModelProvider {
       throw: false,
     });
 
+    let data: AnthropicResponse = {};
+    try {
+      data = (response.json as AnthropicResponse | null) ?? {};
+    } catch {
+      // Non-JSON body; fall back to the raw text below
+    }
+
     if (response.status >= 400) {
-      const msg = response.json?.error?.message ?? response.text;
+      const msg = data.error?.message ?? response.text;
       throw new Error(`Anthropic API Error ${response.status}: ${msg}`);
     }
 
     // Newer models may return non-text blocks (e.g. thinking) before the text; join all text blocks.
-    const blocks: any[] = response.json?.content ?? [];
-    const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('');
+    const text = (data.content ?? [])
+      .filter(b => b.type === 'text')
+      .map(b => b.text ?? '')
+      .join('');
     if (!text) {
-      throw new Error(`Anthropic API returned no text (stop_reason: ${response.json?.stop_reason ?? 'unknown'})`);
+      throw new Error(`Anthropic API returned no text (stop_reason: ${data.stop_reason ?? 'unknown'})`);
     }
     return text;
   }

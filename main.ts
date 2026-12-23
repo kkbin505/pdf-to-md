@@ -1,5 +1,6 @@
-import { Plugin, Notice, TFile, Menu, Platform } from 'obsidian';
+import { Plugin, Notice, TFile, Platform, requireApiVersion } from 'obsidian';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerSource from 'pdfjs-worker-source';
 import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, Provider, getActiveModel } from './src/settings';
 import { DEFAULT_MODELS } from './src/model-list';
 
@@ -23,11 +24,24 @@ const LEGACY_MODEL_IDS: Record<string, { provider: Provider; model: string }> = 
   'claude-haiku-4-5': { provider: 'claude', model: 'claude-haiku-4-5-20251001' },
 };
 
+/** Settings as stored in data.json, including fields from older plugin versions. */
+interface StoredSettings extends Omit<Partial<PDFToMDSettings>, 'provider'> {
+  provider?: Provider | 'ollama';
+  selectedModelId?: string;
+  openaiModel?: string;
+  qwenModel?: string;
+  localModel?: string;
+  ollamaBaseUrl?: string;
+  ollamaModel?: string;
+  customBaseUrl?: string;
+  customModelName?: string;
+}
+
 /** Models the provider has removed (API returns 404) → replacement. */
 const RETIRED_MODELS: Record<string, string> = {
-  'qwen-vl-max': 'qwen3.5-plus',
+  'qwen-vl-max': 'qwen3-vl-plus',
   'qwen-vl-plus': 'qwen3-vl-plus',
-  'qwen-vl-max-latest': 'qwen3.5-plus',
+  'qwen-vl-max-latest': 'qwen3-vl-plus',
   'gemini-2.5-flash-lite-preview-06-17': 'gemini-2.5-flash',
 };
 import { PDFConverter } from './src/converter';
@@ -38,10 +52,13 @@ import { AnthropicProvider } from './src/providers/anthropic';
 export default class PDFToMDPlugin extends Plugin {
   settings: PDFToMDSettings;
   apiKeys: Map<string, string> = new Map();  // Store API keys in memory
+  private pdfWorkerUrl: string | null = null;
 
   private setupPdfWorker() {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://unpkg.com/pdfjs-dist@5.7.284/legacy/build/pdf.worker.min.mjs';
+    // The worker is bundled into main.js (see esbuild.config.mjs); no remote code is loaded.
+    const blob = new Blob([pdfWorkerSource], { type: 'text/javascript' });
+    this.pdfWorkerUrl = URL.createObjectURL(blob);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = this.pdfWorkerUrl;
   }
 
   async onload() {
@@ -80,9 +97,9 @@ export default class PDFToMDPlugin extends Plugin {
               .setSection('pdf-to-md')
               .onClick(() => {
                 if (fromEditor) {
-                  this.convertImageInNoteFromFile(file);
+                  void this.convertImageInNoteFromFile(file);
                 } else {
-                  this.convertFile(file);
+                  void this.convertFile(file);
                 }
               })
           );
@@ -91,17 +108,20 @@ export default class PDFToMDPlugin extends Plugin {
     );
   }
 
+  onunload() {
+    if (this.pdfWorkerUrl) URL.revokeObjectURL(this.pdfWorkerUrl);
+  }
+
   private async loadApiKeys() {
-    if (Platform.isIosApp) {
-      const secretStorage = (this.app as any).secretStorage;
+    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
+      const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const providers = ['openai', 'qwen', 'gemini', 'claude', 'local'];
         for (const provider of providers) {
           try {
-            const key = await secretStorage.getSecret(`pdf-to-md-${provider}-key`);
+            const key = secretStorage.getSecret(`pdf-to-md-${provider}-key`);
             if (key) {
               this.apiKeys.set(provider, key);
-              console.log(`✓ Loaded secure key for ${provider}`);
             }
           } catch (e) {
             console.error(`Failed to load secret key for ${provider}:`, e);
@@ -120,19 +140,13 @@ export default class PDFToMDPlugin extends Plugin {
 
     for (const [provider, envVar] of Object.entries(envVars)) {
       const value = this.getEnvValue(envVar);
-      if (value) {
-        this.apiKeys.set(provider, value);
-        console.log(`✓ Loaded ${envVar}`);
-      } else {
-        console.warn(`⚠️ ${envVar} not found in environment variables`);
-      }
+      if (value) this.apiKeys.set(provider, value);
     }
 
     // LOCAL_LLM_API_KEY is optional — no warning if absent
     const localKey = this.getEnvValue('LOCAL_LLM_API_KEY');
     if (localKey) {
       this.apiKeys.set('local', localKey);
-      console.log('✓ Loaded LOCAL_LLM_API_KEY');
     }
   }
 
@@ -141,7 +155,7 @@ export default class PDFToMDPlugin extends Plugin {
       if (typeof process !== 'undefined' && process.env) {
         return process.env[envVarName] || null;
       }
-    } catch (e) {
+    } catch {
       // Silently fail
     }
     return null;
@@ -236,7 +250,7 @@ export default class PDFToMDPlugin extends Plugin {
       }
 
       notice.setMessage(`✓ Converted to ${outputPath}`);
-      setTimeout(() => notice.hide(), 3000);
+      window.setTimeout(() => notice.hide(), 3000);
     } catch (error) {
       notice?.hide();
       const message = error instanceof Error ? error.message : String(error);
@@ -308,7 +322,9 @@ export default class PDFToMDPlugin extends Plugin {
             apiKey: apiKey,
             model: modelName,
           },
-          'https://dashscope.aliyuncs.com/compatible-mode/v1'
+          'https://dashscope.aliyuncs.com/compatible-mode/v1',
+          // Qwen 3.5+ thinks by default and can spend the whole budget before answering; OCR needs no reasoning.
+          { enable_thinking: false }
         );
 
       case 'gemini':
@@ -333,12 +349,12 @@ export default class PDFToMDPlugin extends Plugin {
         );
 
       default:
-        throw new Error(`Unknown provider: ${settings.provider}`);
+        throw new Error(`Unknown provider: ${String(settings.provider)}`);
     }
   }
 
   async loadSettings() {
-    const data = await this.loadData();
+    const data = (await this.loadData()) as StoredSettings | null;
 
     // Migrate: rename 'ollama' provider to 'local'
     if (data?.provider === 'ollama') {
@@ -354,7 +370,7 @@ export default class PDFToMDPlugin extends Plugin {
       if (data.openaiModel) models.openai = data.openaiModel;
       if (data.qwenModel) models.qwen = data.qwenModel;
       if (data.localModel) models.local = data.localModel;
-      const legacy = LEGACY_MODEL_IDS[data.selectedModelId];
+      const legacy = data.selectedModelId ? LEGACY_MODEL_IDS[data.selectedModelId] : undefined;
       if (legacy) {
         models[legacy.provider] = legacy.model;
         data.provider = legacy.provider;
@@ -385,6 +401,7 @@ export default class PDFToMDPlugin extends Plugin {
   }
 
   private async convertImageInNoteFromFile(file: TFile) {
+    let notice: Notice | null = null;
     try {
       const editor = this.app.workspace.activeEditor?.editor;
       if (!editor) {
@@ -398,7 +415,7 @@ export default class PDFToMDPlugin extends Plugin {
         return;
       }
 
-      const notice = new Notice('Converting image...', 0);
+      notice = new Notice('Converting image...', 0);
       const imageData = await this.app.vault.readBinary(file);
 
       const provider = this.createProvider(apiKey);
@@ -412,19 +429,22 @@ export default class PDFToMDPlugin extends Plugin {
       // Find the line containing the image link in the editor
       const content = editor.getValue();
       const lines = content.split('\n');
-      const fileName = file.name;
-      const filePath = file.path;
-      let insertLine = -1;
-
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].includes(fileName) || lines[i].includes(filePath)) {
-          insertLine = i;
-          break;
-        }
+      // Markdown links URL-encode the name (spaces become %20); wikilinks keep it as-is.
+      const candidates = new Set<string>();
+      for (const name of [file.name, file.path]) {
+        candidates.add(name);
+        candidates.add(encodeURI(name));
+        candidates.add(name.replace(/ /g, '%20'));
       }
+      const containsImage = (line: string) => [...candidates].some(c => line.includes(c));
+
+      // Prefer the line under the cursor, in case the same image is embedded more than once.
+      const cursorLine = editor.getCursor().line;
+      const insertLine = containsImage(lines[cursorLine] ?? '') ? cursorLine : lines.findIndex(containsImage);
 
       if (insertLine === -1) {
-        new Notice('❌ Could not find image line in editor');
+        notice.hide();
+        new Notice(`❌ Could not find the embed for ${file.name} in this note`, 8000);
         return;
       }
 
@@ -436,8 +456,10 @@ export default class PDFToMDPlugin extends Plugin {
 
       editor.setValue(newContent);
       notice.setMessage(`✓ Image converted and inserted`);
-      setTimeout(() => notice.hide(), 2000);
+      const done = notice;
+      window.setTimeout(() => done.hide(), 2000);
     } catch (error) {
+      notice?.hide();
       new Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 10000);
       console.error('Image conversion error:', error);
     }
@@ -511,7 +533,7 @@ export default class PDFToMDPlugin extends Plugin {
 
       editor.setValue(newContent);
       notice.setMessage(`✓ Image converted and inserted`);
-      setTimeout(() => notice.hide(), 2000);
+      window.setTimeout(() => notice.hide(), 2000);
     } catch (error) {
       new Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 10000);
       console.error('Image conversion error:', error);

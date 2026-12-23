@@ -162,7 +162,7 @@ Each provider's model list is fetched live from its API (click 🔄 in settings)
 | **Google Gemini** 🏆 | `gemini-3.8-flash` | `GEMINI_API_KEY` | Free tier |
 | **OpenAI** | `gpt-5.6-luna` | `OPENAI_API_KEY` | Paid |
 | **Anthropic Claude** | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` | Paid |
-| **Alibaba Qwen** | `qwen3.5-plus` | `DASHSCOPE_API_KEY` | Paid (cheap) |
+| **Alibaba Qwen** | `qwen3-vl-plus` | `DASHSCOPE_API_KEY` | Paid (cheap) |
 | **Local** (Ollama / LM Studio / llama.cpp) | `glm-ocr:bf16` | — | Free, offline |
 
 #### 💡 Recommendation Guide
@@ -171,7 +171,7 @@ Each provider's model list is fetched live from its API (click 🔄 in settings)
 |---|---|---|
 | **1️⃣ Best free cloud** | Gemini `gemini-3.8-flash` | Free, and more accurate than `gpt-5.4-mini` on handwritten notes in our tests |
 | **2️⃣ Free & offline** | Local `glm-ocr:bf16` | No API key, nothing leaves your machine |
-| **3️⃣ China users** | Qwen `qwen3.5-plus` | Cheapest paid option, fast from mainland China |
+| **3️⃣ China users** | Qwen `qwen3-vl-plus` | Cheapest paid option, fast from mainland China |
 | **4️⃣ Already paying** | OpenAI `gpt-5.6-luna` / Claude `claude-haiku-5-5` | Excellent quality |
 | **❌ Not recommended** | iFlytek Spark | Poor formula recognition, text-only |
 
@@ -196,7 +196,7 @@ Some of these models have since been retired (e.g. `qwen-vl-plus`).
 | Option | Default | Description |
 |---|---|---|
 | **Provider** | Alibaba Qwen | AI service to use |
-| **Model** | qwen3.5-plus | Model list fetched from the provider's API (🔄 to refresh) |
+| **Model** | qwen3-vl-plus | Model list fetched from the provider's API (🔄 to refresh) |
 | **Custom model ID** | (empty) | Overrides the dropdown with any model id |
 | **API Key Status** | Auto-detect | Shows environment variable status (read-only) |
 | **PDF Rendering DPI** | 150 | Higher DPI = better quality but slower (100-400) |
@@ -208,7 +208,7 @@ Some of these models have since been retired (e.g. `qwen-vl-plus`).
 - **Overwrite:** Replace existing file (⚠️ loses previous content)
 - **Skip:** Don't generate if file exists
 - **Add Timestamp:** Append timestamp to filename
-- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen3.5-plus.md`)
+- **Model-based Naming (Recommended):** Append model name (e.g., `my_notes_qwen3-vl-plus.md`)
 
 ---
 

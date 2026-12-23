@@ -22,7 +22,7 @@ export async function pdfToImages(pdfData: ArrayBuffer, dpi: number = 200): Prom
 
     const viewport = page.getViewport({ scale });
 
-    const canvas = document.createElement('canvas');
+    const canvas = createEl('canvas');
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     const context = canvas.getContext('2d');

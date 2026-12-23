@@ -41,7 +41,7 @@ export async function compressImage(
         }
       }
 
-      const canvas = document.createElement('canvas');
+      const canvas = createEl('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
@@ -63,7 +63,7 @@ export async function compressImage(
         }
         resolve(base64);
       } catch (err) {
-        reject(err);
+        reject(err instanceof Error ? err : new Error(String(err)));
       }
     };
 
