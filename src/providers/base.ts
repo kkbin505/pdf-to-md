@@ -7,4 +7,5 @@ export type ProviderType = 'openai' | 'qwen' | 'gemini' | 'claude' | 'ollama';
 export interface ProviderConfig {
   apiKey: string;
   model: string;
+  prompt: string;
 }
