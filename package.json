@@ -1,6 +1,6 @@
 {
   "name": "pdf-to-md",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Convert handwritten PDFs to Markdown with LaTeX formulas in Obsidian",
   "main": "main.js",
   "types": "main.d.ts",
@@ -16,7 +16,7 @@
     "@types/node": "^16.11.6",
     "esbuild": "0.13.12",
     "eslint": "^9.39.5",
-    "eslint-plugin-obsidianmd": "^0.6.0",
+    "eslint-plugin-obsidianmd": "0.4.2",
     "obsidian": "^1.16.0",
     "tslib": "2.4.0",
     "typescript": "^5.9.3",
