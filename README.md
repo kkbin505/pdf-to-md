@@ -198,6 +198,7 @@ Some of these models have since been retired (e.g. `qwen-vl-plus`).
 | **Provider** | Alibaba Qwen | AI service to use |
 | **Model** | qwen3-vl-plus | Model list fetched from the provider's API (🔄 to refresh) |
 | **Custom model ID** | (empty) | Overrides the dropdown with any model id |
+| **Additional instructions** | (empty) | Your own rules, added after the built-in prompt, e.g. `keep crossed-out text as ~~strikethrough~~` |
 | **API Key Status** | Auto-detect | Shows environment variable status (read-only) |
 | **PDF Rendering DPI** | 150 | Higher DPI = better quality but slower (100-400) |
 | **API Timeout** | 60s | Maximum wait time for API response |

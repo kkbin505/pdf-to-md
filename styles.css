@@ -25,3 +25,9 @@
   background-color: #e0b400;
   color: #000000;
 }
+
+.pdf-to-md-instructions {
+  width: 100%;
+  min-width: 260px;
+  resize: vertical;
+}

@@ -10,10 +10,12 @@ interface AnthropicResponse {
 export class AnthropicProvider implements ModelProvider {
   private apiKey: string;
   private model: string;
+  private prompt: string;
 
   constructor(config: ProviderConfig) {
     this.apiKey = config.apiKey;
     this.model = config.model;
+    this.prompt = config.prompt;
   }
 
   private getMediaType(imageBase64: string): 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp' {
@@ -42,7 +44,7 @@ export class AnthropicProvider implements ModelProvider {
             },
             {
               type: 'text',
-              text: this.getPrompt(),
+              text: this.prompt,
             },
           ],
         },
@@ -82,14 +84,5 @@ export class AnthropicProvider implements ModelProvider {
       throw new Error(`Anthropic API returned no text (stop_reason: ${data.stop_reason ?? 'unknown'})`);
     }
     return text;
-  }
-
-  private getPrompt(): string {
-    return `Transcribe the content in this image into Markdown format:
-1. Preserve all text and numbers exactly as they appear
-2. Use LaTeX for math expressions: inline with $...$, block with $$...$$
-3. If the image contains tables, transcribe them into standard Markdown table format. Maintain the original row and column structure; leave blank cells empty.
-4. Output only the Markdown, no extra commentary
-5. Do NOT wrap the final response in any markdown code fences or code blocks`;
   }
 }

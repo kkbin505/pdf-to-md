@@ -17,6 +17,8 @@ export interface PDFToMDSettings {
   models: Record<Provider, string>;
   /** Optional manual model id; overrides the dropdown when non-empty */
   customModel: string;
+  /** Extra instructions appended to the built-in prompt */
+  customInstructions: string;
   /** Model lists fetched from each provider's API */
   cachedModels: Partial<Record<Provider, ModelInfo[]>>;
   /** Timestamp (ms) of the last successful fetch per provider */
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: PDFToMDSettings = {
   provider: 'qwen',
   models: { ...DEFAULT_MODELS },
   customModel: '',
+  customInstructions: '',
   cachedModels: {},
   cachedAt: {},
   localBaseUrl: 'http://localhost:11434/v1',
@@ -185,6 +188,22 @@ export class PDFToMDSettingTab extends PluginSettingTab {
 
     // Model selection
     this.addModelSettings();
+
+    // Extra prompt instructions
+    new Setting(containerEl)
+      .setName('Additional instructions (optional)')
+      .setDesc('Added after the built-in prompt for every provider. If the two conflict, yours should win. Leave empty for the default behavior.')
+      .addTextArea(text => {
+        text.inputEl.rows = 4;
+        text.inputEl.addClass('pdf-to-md-instructions');
+        text
+          .setPlaceholder('Example: keep crossed-out text as ~~strikethrough~~')
+          .setValue(this.plugin.settings.customInstructions)
+          .onChange(async value => {
+            this.plugin.settings.customInstructions = value;
+            await this.plugin.saveSettings();
+          });
+      });
 
     // DPI setting
     new Setting(containerEl)

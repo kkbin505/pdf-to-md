@@ -3,6 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfWorkerSource from 'pdfjs-worker-source';
 import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, Provider, getActiveModel } from './src/settings';
 import { DEFAULT_MODELS } from './src/model-list';
+import { buildPrompt } from './src/prompt';
 
 /** Old combined dropdown ids (≤ v0.2.x) → provider + API model, used only for migration. */
 const LEGACY_MODEL_IDS: Record<string, { provider: Provider; model: string }> = {
@@ -305,6 +306,7 @@ export default class PDFToMDPlugin extends Plugin {
   private createProvider(apiKey: string): ModelProvider {
     const settings = this.settings;
     const modelName = getActiveModel(settings);
+    const prompt = buildPrompt(settings.customInstructions);
 
     switch (settings.provider) {
       case 'openai':
@@ -312,6 +314,7 @@ export default class PDFToMDPlugin extends Plugin {
           {
             apiKey: apiKey,
             model: modelName,
+            prompt,
           },
           'https://api.openai.com/v1'
         );
@@ -321,6 +324,7 @@ export default class PDFToMDPlugin extends Plugin {
           {
             apiKey: apiKey,
             model: modelName,
+            prompt,
           },
           'https://dashscope.aliyuncs.com/compatible-mode/v1',
           // Qwen 3.5+ thinks by default and can spend the whole budget before answering; OCR needs no reasoning.
@@ -332,18 +336,20 @@ export default class PDFToMDPlugin extends Plugin {
           {
             apiKey: apiKey,
             model: modelName,
+            prompt,
           },
           'https://generativelanguage.googleapis.com/v1beta/openai/'
         );
 
       case 'claude':
-        return new AnthropicProvider({ apiKey: apiKey, model: modelName });
+        return new AnthropicProvider({ apiKey: apiKey, model: modelName, prompt });
 
       case 'local':
         return new OpenAICompatibleProvider(
           {
             apiKey: apiKey || '',
             model: modelName,
+            prompt,
           },
           settings.localBaseUrl || 'http://localhost:11434/v1'
         );

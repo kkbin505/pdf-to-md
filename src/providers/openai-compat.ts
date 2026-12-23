@@ -11,6 +11,7 @@ const MAX_OUTPUT_TOKENS = 8192;
 export class OpenAICompatibleProvider implements ModelProvider {
   private apiKey: string;
   private model: string;
+  private prompt: string;
   private baseUrl: string;
   private extraBody: Record<string, unknown>;
 
@@ -18,6 +19,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
   constructor(config: ProviderConfig, baseUrl: string, extraBody: Record<string, unknown> = {}) {
     this.apiKey = config.apiKey;
     this.model = config.model;
+    this.prompt = config.prompt;
     this.baseUrl = baseUrl.replace(/\/$/, '');
     this.extraBody = extraBody;
   }
@@ -37,7 +39,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
             },
             {
               type: 'text',
-              text: this.getPrompt(),
+              text: this.prompt,
             },
           ],
         },
@@ -89,14 +91,5 @@ export class OpenAICompatibleProvider implements ModelProvider {
     if (imageBase64.startsWith('iVBORw0KGgo')) return 'image/png';
     if (imageBase64.startsWith('UklGR')) return 'image/webp';
     return 'image/jpeg';
-  }
-
-  private getPrompt(): string {
-    return `Transcribe the content in this image into Markdown format:
-1. Preserve all text and numbers exactly as they appear
-2. Use LaTeX for math expressions: inline with $...$, block with $$...$$
-3. If the image contains tables, transcribe them into standard Markdown table format. Maintain the original row and column structure; leave blank cells empty.
-4. Output only the Markdown, no extra commentary
-5. Do NOT wrap the final response in any markdown code fences or code blocks`;
   }
 }

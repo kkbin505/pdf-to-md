@@ -156,6 +156,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 | **Provider** | 阿里千问 | 选择 AI 服务商 |
 | **Model** | qwen3-vl-plus | 从服务商 API 获取的模型列表（点 🔄 刷新） |
 | **Custom model ID** | （空） | 手动填写任意模型 ID，优先于下拉框 |
+| **Additional instructions** | （空） | 自定义要求，加在内置提示词之后，如“划掉的字用 ~~删除线~~ 保留” |
 | **API Key 状态** | 自动检测 | 显示环境变量配置状态（只读） |
 | **PDF 渲染 DPI** | 150 | 更高的 DPI 质量更好但速度更慢（100-400） |
 | **API 超时** | 60 秒 | API 请求的最大等待时间 |
