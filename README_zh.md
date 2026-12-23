@@ -116,7 +116,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 ```
 示例：
 输入:  my_notes.pdf
-输出:  my_notes_qwen3.5-plus.md (使用千问)
+输出:  my_notes_qwen3-vl-plus.md (使用千问)
        my_notes_gpt-5.6-luna.md (使用 GPT 5.6 Luna)
 ```
 
@@ -139,14 +139,14 @@ source ~/.bashrc  # 或 source ~/.zshrc
 | **Google Gemini** 🏆 | `gemini-3.8-flash` | `GEMINI_API_KEY` | 有免费额度 |
 | **OpenAI** | `gpt-5.6-luna` | `OPENAI_API_KEY` | 付费 |
 | **Anthropic Claude** | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` | 付费 |
-| **阿里千问** | `qwen3.5-plus` | `DASHSCOPE_API_KEY` | 付费（便宜） |
+| **阿里千问** | `qwen3-vl-plus` | `DASHSCOPE_API_KEY` | 付费（便宜） |
 | **本地**（Ollama / LM Studio / llama.cpp） | `glm-ocr:bf16` | — | 免费、离线 |
 
 | 优先级 | 推荐 | 理由 |
 |---|---|---|
 | **1️⃣ 免费云端首选** | Gemini `gemini-3.8-flash` | 免费，实测手写笔记识别效果优于 `gpt-5.4-mini` |
 | **2️⃣ 免费离线** | 本地 `glm-ocr:bf16` | 无需 API Key，数据不出本机 |
-| **3️⃣ 国内用户** | 千问 `qwen3.5-plus` | 付费里最便宜，国内访问快 |
+| **3️⃣ 国内用户** | 千问 `qwen3-vl-plus` | 付费里最便宜，国内访问快 |
 | **4️⃣ 已有付费账号** | OpenAI `gpt-5.6-luna` / Claude `claude-haiku-5-5` | 效果优秀 |
 
 ### 插件设置详解
@@ -154,7 +154,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 | 选项 | 默认值 | 说明 |
 |---|---|---|
 | **Provider** | 阿里千问 | 选择 AI 服务商 |
-| **Model** | qwen3.5-plus | 从服务商 API 获取的模型列表（点 🔄 刷新） |
+| **Model** | qwen3-vl-plus | 从服务商 API 获取的模型列表（点 🔄 刷新） |
 | **Custom model ID** | （空） | 手动填写任意模型 ID，优先于下拉框 |
 | **API Key 状态** | 自动检测 | 显示环境变量配置状态（只读） |
 | **PDF 渲染 DPI** | 150 | 更高的 DPI 质量更好但速度更慢（100-400） |
@@ -166,7 +166,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - **覆盖：** 直接覆盖已存在的文件（⚠️ 会丢失之前的内容）
 - **跳过：** 如果文件已存在则不生成新文件
 - **时间戳：** 在文件名中添加时间戳
-- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen3.5-plus.md`）
+- **按模型命名（推荐）：** 在文件名中添加模型名称（如 `my_notes_qwen3-vl-plus.md`）
 
 ---
 
@@ -227,7 +227,7 @@ source ~/.bashrc  # 或 source ~/.zshrc
 - 1. 增加超时时间（设置 → 60秒 → 90秒）
 - 2. 降低 DPI（200 → 150）使转换更快
 - 3. 检查网络速度
-- 4. 尝试换用更快的模型（如 `gemini-3.8-flash` 或 `qwen3.5-plus`）
+- 4. 尝试换用更快的模型（如 `gemini-3.8-flash` 或 `qwen3-vl-plus`）
 
 ### Q: 为什么输出结果有时不完美？
 **A:** 质量受以下因素影响：

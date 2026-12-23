@@ -39,9 +39,9 @@ interface StoredSettings extends Omit<Partial<PDFToMDSettings>, 'provider'> {
 
 /** Models the provider has removed (API returns 404) → replacement. */
 const RETIRED_MODELS: Record<string, string> = {
-  'qwen-vl-max': 'qwen3.5-plus',
+  'qwen-vl-max': 'qwen3-vl-plus',
   'qwen-vl-plus': 'qwen3-vl-plus',
-  'qwen-vl-max-latest': 'qwen3.5-plus',
+  'qwen-vl-max-latest': 'qwen3-vl-plus',
   'gemini-2.5-flash-lite-preview-06-17': 'gemini-2.5-flash',
 };
 import { PDFConverter } from './src/converter';

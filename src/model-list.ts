@@ -35,8 +35,8 @@ export const FALLBACK_MODELS: Record<Provider, ModelInfo[]> = {
     { id: 'claude-opus-4-7', name: 'Claude Opus 4.7' },
   ],
   qwen: [
-    { id: 'qwen3.5-plus', name: 'qwen3.5-plus' },
     { id: 'qwen3-vl-plus', name: 'qwen3-vl-plus' },
+    { id: 'qwen3.5-plus', name: 'qwen3.5-plus' },
     { id: 'qwen3.5-ocr', name: 'qwen3.5-ocr' },
     { id: 'qwen-vl-ocr', name: 'qwen-vl-ocr' },
   ],
@@ -47,7 +47,7 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
   openai: 'gpt-5.6-luna',
   gemini: 'gemini-3.8-flash',
   claude: 'claude-haiku-5-5',
-  qwen: 'qwen3.5-plus',
+  qwen: 'qwen3-vl-plus',
   local: 'glm-ocr:bf16',
 };
 
