@@ -42,7 +42,6 @@ export class PDFConverter {
 
       const results: string[] = [];
       for (let i = 0; i < images.length; i++) {
-        const progress = i / images.length;
         const status = `Recognizing page ${i + 1}/${images.length}...`;
         this.emitProgress(i, images.length, status);
 
@@ -76,7 +75,7 @@ export class PDFConverter {
         console.warn(`Page ${pageNum} attempt ${attempt}/${this.maxRetries} failed:`, lastError.message);
 
         if (attempt < this.maxRetries) {
-          await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+          await new Promise(resolve => window.setTimeout(resolve, 1000 * attempt));
         }
       }
     }
@@ -111,7 +110,7 @@ export class PDFConverter {
     const chunk = 8192;
     for (let i = 0; i < bytes.length; i += chunk) {
       const sub = bytes.subarray(i, i + chunk);
-      binary += String.fromCharCode.apply(null, sub as any);
+      binary += String.fromCharCode(...sub);
     }
     return btoa(binary);
   }
@@ -120,7 +119,7 @@ export class PDFConverter {
     return Promise.race([
       promise,
       new Promise<T>((_, reject) =>
-        setTimeout(() => reject(new Error('API request timeout')), ms)
+        window.setTimeout(() => reject(new Error('API request timeout')), ms)
       ),
     ]);
   }

@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting, Notice, Platform } from 'obsidian';
+import { App, PluginSettingTab, Setting, Notice, Platform, requireApiVersion } from 'obsidian';
 import PDFToMDPlugin from '../main';
 import {
   Provider,
@@ -175,7 +175,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           this.display();
           // First time on this provider: fetch its model list in the background
           if (!this.plugin.settings.cachedModels[provider]?.length) {
-            this.refreshModels(provider, true);
+            void this.refreshModels(provider, true);
           }
         });
       });
@@ -241,7 +241,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           .addOption('by-model', 'Add model name (e.g., file_qwen.md) - Recommended')
           .setValue(this.plugin.settings.conflictResolution)
           .onChange(async value => {
-            this.plugin.settings.conflictResolution = value as any;
+            this.plugin.settings.conflictResolution = value as PDFToMDSettings['conflictResolution'];
             await this.plugin.saveSettings();
           })
       );
@@ -305,8 +305,8 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           })
       );
 
-    if (Platform.isIosApp) {
-      const secretStorage = (this.app as any).secretStorage;
+    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
+      const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const isConfigured = !!this.plugin.apiKeys.get('local');
         new Setting(containerEl)
@@ -319,11 +319,8 @@ export class PDFToMDSettingTab extends PluginSettingTab {
                 const val = value.trim();
                 this.plugin.apiKeys.set('local', val);
                 try {
-                  if (val) {
-                    await secretStorage.setSecret('pdf-to-md-local-key', val);
-                  } else {
-                    await secretStorage.deleteSecret('pdf-to-md-local-key');
-                  }
+                  // SecretStorage has no delete; an empty value clears the key.
+                  secretStorage.setSecret('pdf-to-md-local-key', val);
                 } catch (e) {
                   console.error('Failed to save local API key to Keychain:', e);
                   new Notice('Failed to save API key to Keychain', 5000);
@@ -354,8 +351,8 @@ export class PDFToMDSettingTab extends PluginSettingTab {
   ): void {
     const { containerEl } = this;
 
-    if (Platform.isIosApp) {
-      const secretStorage = (this.app as any).secretStorage;
+    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
+      const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const isConfigured = !!this.plugin.apiKeys.get(provider);
         new Setting(containerEl)
@@ -369,7 +366,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
                 if (!val) return;
                 this.plugin.apiKeys.set(provider, val);
                 try {
-                  await secretStorage.setSecret(`pdf-to-md-${provider}-key`, val);
+                  secretStorage.setSecret(`pdf-to-md-${provider}-key`, val);
                 } catch (e) {
                   console.error(`Failed to save secret for ${provider}:`, e);
                   new Notice(`Failed to save API key to Keychain`, 5000);
@@ -414,7 +411,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       if (typeof process !== 'undefined' && process.env) {
         return process.env[envVarName] || null;
       }
-    } catch (e) {
+    } catch {
       // Silently fail if not in Electron environment
     }
     return null;

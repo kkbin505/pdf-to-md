@@ -1,4 +1,4 @@
-import { Plugin, Notice, TFile, Menu, Platform } from 'obsidian';
+import { Plugin, Notice, TFile, Platform, requireApiVersion } from 'obsidian';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfWorkerSource from 'pdfjs-worker-source';
 import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, Provider, getActiveModel } from './src/settings';
@@ -23,6 +23,19 @@ const LEGACY_MODEL_IDS: Record<string, { provider: Provider; model: string }> = 
   'claude-sonnet-4-6': { provider: 'claude', model: 'claude-sonnet-4-6' },
   'claude-haiku-4-5': { provider: 'claude', model: 'claude-haiku-4-5-20251001' },
 };
+
+/** Settings as stored in data.json, including fields from older plugin versions. */
+interface StoredSettings extends Omit<Partial<PDFToMDSettings>, 'provider'> {
+  provider?: Provider | 'ollama';
+  selectedModelId?: string;
+  openaiModel?: string;
+  qwenModel?: string;
+  localModel?: string;
+  ollamaBaseUrl?: string;
+  ollamaModel?: string;
+  customBaseUrl?: string;
+  customModelName?: string;
+}
 
 /** Models the provider has removed (API returns 404) → replacement. */
 const RETIRED_MODELS: Record<string, string> = {
@@ -84,9 +97,9 @@ export default class PDFToMDPlugin extends Plugin {
               .setSection('pdf-to-md')
               .onClick(() => {
                 if (fromEditor) {
-                  this.convertImageInNoteFromFile(file);
+                  void this.convertImageInNoteFromFile(file);
                 } else {
-                  this.convertFile(file);
+                  void this.convertFile(file);
                 }
               })
           );
@@ -100,13 +113,13 @@ export default class PDFToMDPlugin extends Plugin {
   }
 
   private async loadApiKeys() {
-    if (Platform.isIosApp) {
-      const secretStorage = (this.app as any).secretStorage;
+    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
+      const secretStorage = this.app.secretStorage;
       if (secretStorage) {
         const providers = ['openai', 'qwen', 'gemini', 'claude', 'local'];
         for (const provider of providers) {
           try {
-            const key = await secretStorage.getSecret(`pdf-to-md-${provider}-key`);
+            const key = secretStorage.getSecret(`pdf-to-md-${provider}-key`);
             if (key) {
               this.apiKeys.set(provider, key);
             }
@@ -142,7 +155,7 @@ export default class PDFToMDPlugin extends Plugin {
       if (typeof process !== 'undefined' && process.env) {
         return process.env[envVarName] || null;
       }
-    } catch (e) {
+    } catch {
       // Silently fail
     }
     return null;
@@ -237,7 +250,7 @@ export default class PDFToMDPlugin extends Plugin {
       }
 
       notice.setMessage(`✓ Converted to ${outputPath}`);
-      setTimeout(() => notice.hide(), 3000);
+      window.setTimeout(() => notice.hide(), 3000);
     } catch (error) {
       notice?.hide();
       const message = error instanceof Error ? error.message : String(error);
@@ -334,12 +347,12 @@ export default class PDFToMDPlugin extends Plugin {
         );
 
       default:
-        throw new Error(`Unknown provider: ${settings.provider}`);
+        throw new Error(`Unknown provider: ${String(settings.provider)}`);
     }
   }
 
   async loadSettings() {
-    const data = await this.loadData();
+    const data = (await this.loadData()) as StoredSettings | null;
 
     // Migrate: rename 'ollama' provider to 'local'
     if (data?.provider === 'ollama') {
@@ -355,7 +368,7 @@ export default class PDFToMDPlugin extends Plugin {
       if (data.openaiModel) models.openai = data.openaiModel;
       if (data.qwenModel) models.qwen = data.qwenModel;
       if (data.localModel) models.local = data.localModel;
-      const legacy = LEGACY_MODEL_IDS[data.selectedModelId];
+      const legacy = data.selectedModelId ? LEGACY_MODEL_IDS[data.selectedModelId] : undefined;
       if (legacy) {
         models[legacy.provider] = legacy.model;
         data.provider = legacy.provider;
@@ -437,7 +450,7 @@ export default class PDFToMDPlugin extends Plugin {
 
       editor.setValue(newContent);
       notice.setMessage(`✓ Image converted and inserted`);
-      setTimeout(() => notice.hide(), 2000);
+      window.setTimeout(() => notice.hide(), 2000);
     } catch (error) {
       new Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 10000);
       console.error('Image conversion error:', error);
@@ -512,7 +525,7 @@ export default class PDFToMDPlugin extends Plugin {
 
       editor.setValue(newContent);
       notice.setMessage(`✓ Image converted and inserted`);
-      setTimeout(() => notice.hide(), 2000);
+      window.setTimeout(() => notice.hide(), 2000);
     } catch (error) {
       new Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 10000);
       console.error('Image conversion error:', error);

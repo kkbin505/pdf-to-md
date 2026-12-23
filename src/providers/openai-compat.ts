@@ -1,6 +1,10 @@
 import { requestUrl } from 'obsidian';
 import { ModelProvider, ProviderConfig } from './base';
 
+interface ChatCompletionResponse {
+  choices?: { message?: { content?: string | null } }[];
+}
+
 export class OpenAICompatibleProvider implements ModelProvider {
   private apiKey: string;
   private model: string;
@@ -55,14 +59,18 @@ export class OpenAICompatibleProvider implements ModelProvider {
       throw new Error(`API Error ${response.status}: ${response.text.substring(0, 300)}`);
     }
 
-    let parsed: any;
+    let parsed: ChatCompletionResponse;
     try {
-      parsed = response.json;
-    } catch (e) {
+      parsed = response.json as ChatCompletionResponse;
+    } catch {
       throw new Error(`JSON parse failed. Raw response (first 500 chars): ${response.text.substring(0, 500)}`);
     }
 
-    return parsed.choices[0].message.content;
+    const content = parsed.choices?.[0]?.message?.content;
+    if (typeof content !== 'string') {
+      throw new Error(`Unexpected API response: ${response.text.substring(0, 300)}`);
+    }
+    return content;
   }
 
   private getMediaType(imageBase64: string): string {

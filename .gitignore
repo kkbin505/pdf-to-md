@@ -51,3 +51,6 @@ release/pdf-to-md_v0.1.0.zip
 
 linkedin.md
 /.claude
+
+# Build output (attached to releases by CI)
+main.js
