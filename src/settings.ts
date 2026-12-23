@@ -111,7 +111,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       .setName('Model')
       .setDesc(`${status} Click 🔄 to fetch the latest models from the provider.`)
       .addDropdown(dropdown => {
-        list.forEach(m => dropdown.addOption(m.id, m.name));
+        list.forEach(m => { dropdown.addOption(m.id, m.name); });
         if (!list.some(m => m.id === current)) {
           dropdown.addOption(current, `${current} (not in list)`);
         }
@@ -169,7 +169,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       .setName('Provider')
       .setDesc('AI service used for recognition')
       .addDropdown(dropdown => {
-        PROVIDERS.forEach(p => dropdown.addOption(p.id, p.name));
+        PROVIDERS.forEach(p => { dropdown.addOption(p.id, p.name); });
         dropdown.setValue(this.plugin.settings.provider).onChange(async value => {
           const provider = value as Provider;
           this.plugin.settings.provider = provider;
@@ -324,9 +324,10 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           })
       );
 
-    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
-      const secretStorage = this.app.secretStorage;
-      if (secretStorage) {
+    if (Platform.isIosApp) {
+      // Keep this check alone in its `if`: the community scanner ignores `a && requireApiVersion()`.
+      if (requireApiVersion('1.11.4')) {
+        const secretStorage = this.app.secretStorage;
         const isConfigured = !!this.plugin.apiKeys.get('local');
         new Setting(containerEl)
           .setName('API Key')
@@ -370,9 +371,10 @@ export class PDFToMDSettingTab extends PluginSettingTab {
   ): void {
     const { containerEl } = this;
 
-    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
-      const secretStorage = this.app.secretStorage;
-      if (secretStorage) {
+    if (Platform.isIosApp) {
+      // Keep this check alone in its `if`: the community scanner ignores `a && requireApiVersion()`.
+      if (requireApiVersion('1.11.4')) {
+        const secretStorage = this.app.secretStorage;
         const isConfigured = !!this.plugin.apiKeys.get(provider);
         new Setting(containerEl)
           .setName(keyLabel)

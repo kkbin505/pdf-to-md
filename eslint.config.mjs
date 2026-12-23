@@ -2,6 +2,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
 
 // Mirrors the Obsidian community plugin scanner: run `npx eslint .` before every release.
+// eslint-plugin-obsidianmd is pinned to 0.4.2: it reproduces the scanner's findings, while newer
+// releases accept requireApiVersion() guard shapes that the scanner still rejects.
 export default defineConfig([
   globalIgnores(["node_modules", "main.js", "esbuild.config.mjs", "drafts", ".claude", "**/*.mjs"]),
   ...obsidianmd.configs.recommended,

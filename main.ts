@@ -114,9 +114,10 @@ export default class PDFToMDPlugin extends Plugin {
   }
 
   private async loadApiKeys() {
-    if (Platform.isIosApp && requireApiVersion('1.11.4')) {
-      const secretStorage = this.app.secretStorage;
-      if (secretStorage) {
+    if (Platform.isIosApp) {
+      // Keep this check alone in its `if`: the community scanner ignores `a && requireApiVersion()`.
+      if (requireApiVersion('1.11.4')) {
+        const secretStorage = this.app.secretStorage;
         const providers = ['openai', 'qwen', 'gemini', 'claude', 'local'];
         for (const provider of providers) {
           try {
