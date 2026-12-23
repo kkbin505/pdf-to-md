@@ -144,17 +144,21 @@ export class PDFToMDSettingTab extends PluginSettingTab {
 
     // 🔒 Security notice (hidden for local — no key needed)
     if (this.plugin.settings.provider !== 'local') {
-      const securityNotice = containerEl.createDiv('pdf-to-md-security-notice');
-      const noticeText = Platform.isIosApp
-        ? '<strong>🔒 Security:</strong> API keys are stored securely in <strong>iOS Keychain</strong> and are not synced.'
-        : '<strong>🔒 Security:</strong> API keys are read from environment variables only. <strong>No API keys are stored on disk.</strong>';
-      securityNotice.innerHTML = `
-        <div style="margin-bottom: 20px; padding: 12px; background: #f0f7ff; border-left: 4px solid #2196f3; border-radius: 4px;">
-          ${noticeText}
-          <br/>
-          <small>See <a href="https://github.com/kkbin505/pdf-to-md">documentation</a> for setup instructions.</small>
-        </div>
-      `;
+      const notice = containerEl.createDiv({ cls: 'pdf-to-md-security-notice' });
+      notice.createEl('strong', { text: 'Security: ' });
+      if (Platform.isIosApp) {
+        notice.appendText('API keys are stored securely in ');
+        notice.createEl('strong', { text: 'iOS Keychain' });
+        notice.appendText(' and are not synced.');
+      } else {
+        notice.appendText('API keys are read from environment variables only. ');
+        notice.createEl('strong', { text: 'No API keys are stored on disk.' });
+      }
+      notice.createEl('br');
+      const small = notice.createEl('small');
+      small.appendText('See ');
+      small.createEl('a', { text: 'documentation', href: 'https://github.com/kkbin505/pdf-to-md' });
+      small.appendText(' for setup instructions.');
     }
 
     // Provider selection
@@ -187,9 +191,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
       .setName('PDF Rendering DPI')
       .setDesc('Higher DPI = better quality but slower')
       .addSlider(slider => {
-        const label = document.createElement('span');
-        label.textContent = `${this.plugin.settings.dpi}`;
-        label.style.cssText = 'min-width:36px;text-align:right;font-variant-numeric:tabular-nums';
+        const label = createSpan({ cls: 'pdf-to-md-slider-value', text: `${this.plugin.settings.dpi}` });
         slider.sliderEl.insertAdjacentElement('afterend', label);
 
         slider
@@ -391,8 +393,7 @@ export class PDFToMDSettingTab extends PluginSettingTab {
           .setDisabled(true)
       )
       .addButton(button => {
-        button.buttonEl.style.backgroundColor = envValue ? '#2e9d4f' : '#e0b400';
-        button.buttonEl.style.color = envValue ? '#ffffff' : '#000000';
+        button.buttonEl.addClass(envValue ? 'pdf-to-md-key-found' : 'pdf-to-md-key-missing');
         return button
           .setButtonText(envValue ? 'Found' : 'Missing')
           .onClick(async () => {

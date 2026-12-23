@@ -1,5 +1,6 @@
 import { Plugin, Notice, TFile, Menu, Platform } from 'obsidian';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerSource from 'pdfjs-worker-source';
 import { PDFToMDSettings, PDFToMDSettingTab, DEFAULT_SETTINGS, Provider, getActiveModel } from './src/settings';
 import { DEFAULT_MODELS } from './src/model-list';
 
@@ -38,10 +39,13 @@ import { AnthropicProvider } from './src/providers/anthropic';
 export default class PDFToMDPlugin extends Plugin {
   settings: PDFToMDSettings;
   apiKeys: Map<string, string> = new Map();  // Store API keys in memory
+  private pdfWorkerUrl: string | null = null;
 
   private setupPdfWorker() {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://unpkg.com/pdfjs-dist@5.7.284/legacy/build/pdf.worker.min.mjs';
+    // The worker is bundled into main.js (see esbuild.config.mjs); no remote code is loaded.
+    const blob = new Blob([pdfWorkerSource], { type: 'text/javascript' });
+    this.pdfWorkerUrl = URL.createObjectURL(blob);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = this.pdfWorkerUrl;
   }
 
   async onload() {
@@ -91,6 +95,10 @@ export default class PDFToMDPlugin extends Plugin {
     );
   }
 
+  onunload() {
+    if (this.pdfWorkerUrl) URL.revokeObjectURL(this.pdfWorkerUrl);
+  }
+
   private async loadApiKeys() {
     if (Platform.isIosApp) {
       const secretStorage = (this.app as any).secretStorage;
@@ -101,7 +109,6 @@ export default class PDFToMDPlugin extends Plugin {
             const key = await secretStorage.getSecret(`pdf-to-md-${provider}-key`);
             if (key) {
               this.apiKeys.set(provider, key);
-              console.log(`✓ Loaded secure key for ${provider}`);
             }
           } catch (e) {
             console.error(`Failed to load secret key for ${provider}:`, e);
@@ -120,19 +127,13 @@ export default class PDFToMDPlugin extends Plugin {
 
     for (const [provider, envVar] of Object.entries(envVars)) {
       const value = this.getEnvValue(envVar);
-      if (value) {
-        this.apiKeys.set(provider, value);
-        console.log(`✓ Loaded ${envVar}`);
-      } else {
-        console.warn(`⚠️ ${envVar} not found in environment variables`);
-      }
+      if (value) this.apiKeys.set(provider, value);
     }
 
     // LOCAL_LLM_API_KEY is optional — no warning if absent
     const localKey = this.getEnvValue('LOCAL_LLM_API_KEY');
     if (localKey) {
       this.apiKeys.set('local', localKey);
-      console.log('✓ Loaded LOCAL_LLM_API_KEY');
     }
   }
 
