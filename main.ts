@@ -322,7 +322,9 @@ export default class PDFToMDPlugin extends Plugin {
             apiKey: apiKey,
             model: modelName,
           },
-          'https://dashscope.aliyuncs.com/compatible-mode/v1'
+          'https://dashscope.aliyuncs.com/compatible-mode/v1',
+          // Qwen 3.5+ thinks by default and can spend the whole budget before answering; OCR needs no reasoning.
+          { enable_thinking: false }
         );
 
       case 'gemini':
@@ -399,6 +401,7 @@ export default class PDFToMDPlugin extends Plugin {
   }
 
   private async convertImageInNoteFromFile(file: TFile) {
+    let notice: Notice | null = null;
     try {
       const editor = this.app.workspace.activeEditor?.editor;
       if (!editor) {
@@ -412,7 +415,7 @@ export default class PDFToMDPlugin extends Plugin {
         return;
       }
 
-      const notice = new Notice('Converting image...', 0);
+      notice = new Notice('Converting image...', 0);
       const imageData = await this.app.vault.readBinary(file);
 
       const provider = this.createProvider(apiKey);
@@ -426,19 +429,22 @@ export default class PDFToMDPlugin extends Plugin {
       // Find the line containing the image link in the editor
       const content = editor.getValue();
       const lines = content.split('\n');
-      const fileName = file.name;
-      const filePath = file.path;
-      let insertLine = -1;
-
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].includes(fileName) || lines[i].includes(filePath)) {
-          insertLine = i;
-          break;
-        }
+      // Markdown links URL-encode the name (spaces become %20); wikilinks keep it as-is.
+      const candidates = new Set<string>();
+      for (const name of [file.name, file.path]) {
+        candidates.add(name);
+        candidates.add(encodeURI(name));
+        candidates.add(name.replace(/ /g, '%20'));
       }
+      const containsImage = (line: string) => [...candidates].some(c => line.includes(c));
+
+      // Prefer the line under the cursor, in case the same image is embedded more than once.
+      const cursorLine = editor.getCursor().line;
+      const insertLine = containsImage(lines[cursorLine] ?? '') ? cursorLine : lines.findIndex(containsImage);
 
       if (insertLine === -1) {
-        new Notice('❌ Could not find image line in editor');
+        notice.hide();
+        new Notice(`❌ Could not find the embed for ${file.name} in this note`, 8000);
         return;
       }
 
@@ -450,8 +456,10 @@ export default class PDFToMDPlugin extends Plugin {
 
       editor.setValue(newContent);
       notice.setMessage(`✓ Image converted and inserted`);
-      window.setTimeout(() => notice.hide(), 2000);
+      const done = notice;
+      window.setTimeout(() => done.hide(), 2000);
     } catch (error) {
+      notice?.hide();
       new Notice(`Error: ${error instanceof Error ? error.message : String(error)}`, 10000);
       console.error('Image conversion error:', error);
     }

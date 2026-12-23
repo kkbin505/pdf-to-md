@@ -27,7 +27,7 @@ export class AnthropicProvider implements ModelProvider {
   async recognize(imageBase64: string): Promise<string> {
     const payload = {
       model: this.model,
-      max_tokens: 2000,
+      max_tokens: 8192,
       messages: [
         {
           role: 'user',
